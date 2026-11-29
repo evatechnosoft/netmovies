@@ -86,38 +86,30 @@ class RemoteWidget : AppWidgetProvider() {
                     hepsiniTazele(context)
                 }
             }
-            EYLEM_KAY -> intent.getStringExtra(EK_GOVDE)?.toIntOrNull()?.let { yeni ->
-                secimYaz(context, yeni.coerceAtLeast(0))
+            EYLEM_SEKME -> intent.getStringExtra(EK_GOVDE)?.toIntOrNull()?.let { yeni ->
+                context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                    .edit().putInt(ANAHTAR_SEKME, yeni.coerceIn(0, LISTELER.lastIndex)).apply()
                 arkada { hepsiniTazele(context) }
             }
-            EYLEM_TAZELE -> arkada {
-                // Dakikalık alarm yayı bir adım ilerletir: posterler kendiliğinden
-                // geziyor, widget'a bakan her seferinde başka bir içerik görüyor.
-                // Elle kaydırma bunu ezmez — sıradaki adım oradan devam eder.
-                if (intent.getBooleanExtra(EK_OTOMATIK, false)) ilerlet(context)
-                hepsiniTazele(context)
-            }
+            // Deste kendiliğinden döner (autoAdvanceViewId); alarm yalnız durumu tazeler.
+            EYLEM_TAZELE -> arkada { hepsiniTazele(context) }
         }
-    }
-
-    /** Yayı bir kart ilerletir; sona gelince başa döner. */
-    private fun ilerlet(context: Context) {
-        val adet = kartAdedi(context)
-        if (adet <= 1) return
-        secimYaz(context, (secim(context) + 1) % adet)
     }
 
     private fun hepsiniTazele(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, RemoteWidget::class.java))
         if (ids.isEmpty()) return
-        val gorunum = ciz(context, durumOku(context))
-        ids.forEach { manager.updateAppWidget(it, gorunum) }
+        tazele(context, manager, ids)
     }
 
     private fun tazele(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val gorunum = ciz(context, durumOku(context))
+        val durum = durumOku(context)
+        val degisti = listeTazele(context)
+        val gorunum = ciz(context, durum)
         ids.forEach { manager.updateAppWidget(it, gorunum) }
+        // Only on change: a reload jumps the deck back to its first card.
+        if (degisti) manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_deste)
     }
 
     private fun ciz(context: Context, durum: Durum): RemoteViews =
@@ -149,25 +141,22 @@ class RemoteWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ))
 
-            // Devam Et yayı. Ortadaki göz seçili karttır: dokunmak televizyonda açar.
-            // Yandaki gözlere dokunmak seçimi oraya kaydırır — yay böyle geziliyor.
-            // Şerit tamamen boşsa gizlenir; tek kart inemezse o göz boş kalır.
-            val posterler = durum.devam
-            setViewVisibility(R.id.widget_posterler, if (posterler.isEmpty()) View.GONE else View.VISIBLE)
-            val orta = secim(context)
-            POSTER_ID.forEachIndexed { goz, id ->
-                val kayma = goz - MERKEZ
-                val sira = orta + kayma
-                val oge = posterler.getOrNull(sira)
-                setViewVisibility(id, if (oge == null) View.INVISIBLE else View.VISIBLE)
-                if (oge == null) return@forEachIndexed
-                setImageViewBitmap(id, oge.gorsel)
-                setOnClickPendingIntent(
-                    id,
-                    if (kayma == 0) yayin(context, EYLEM_OYNAT, oge.sorgu)
-                    else yayin(context, EYLEM_KAY, sira.toString()),
-                )
+            setOnClickPendingIntent(R.id.widget_arama_cubuk, giris(context, KumandaGirisActivity.MOD_METIN))
+            val sekme = sekme(context)
+            SEKME_ID.forEachIndexed { i, id ->
+                setInt(id, "setBackgroundResource", if (i == sekme) R.drawable.widget_hap_vurgu else R.drawable.widget_hap)
+                setTextColor(id, if (i == sekme) 0xFF0A0C10.toInt() else 0xFFE8EAF0.toInt())
+                setOnClickPendingIntent(id, yayin(context, EYLEM_SEKME, i.toString()))
             }
+            // Poster destesi: kartlar PosterService'ten; dokunulan kart şablona kendi
+            // sorgusunu ekler (fill-in), şablon bu yüzden MUTABLE.
+            setRemoteAdapter(R.id.widget_deste, Intent(context, PosterService::class.java))
+            setEmptyView(R.id.widget_deste, R.id.widget_deste_bos)
+            setPendingIntentTemplate(R.id.widget_deste, PendingIntent.getBroadcast(
+                context, 4330,
+                Intent(context, RemoteWidget::class.java).setAction(EYLEM_OYNAT),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            ))
             // Başlığa dokunmak yalnız tazeler: widget'tan uygulamayı açmak, widget'ın
             // var oluş sebebini (uygulamayı açmamak) ortadan kaldırırdı.
             setOnClickPendingIntent(R.id.widget_baslik, yayin(context, EYLEM_TAZELE, null))
@@ -232,11 +221,11 @@ class RemoteWidget : AppWidgetProvider() {
     companion object {
         private const val EYLEM_KOMUT  = "com.evaitec.netmovies.tv.WIDGET_KOMUT"
         private const val EYLEM_OYNAT  = "com.evaitec.netmovies.tv.WIDGET_OYNAT"
-        private const val EYLEM_KAY    = "com.evaitec.netmovies.tv.WIDGET_KAY"
+        private const val EYLEM_SEKME  = "com.evaitec.netmovies.tv.WIDGET_SEKME"
         private const val EYLEM_TAZELE = "com.evaitec.netmovies.tv.WIDGET_TAZELE"
         private const val EK_GOVDE     = "govde"
+        internal const val EK_GOVDE_ADI = EK_GOVDE
         private const val EK_OTOMATIK  = "otomatik"
-        private const val ANAHTAR_ADET = "yay_adet"
         private const val ALARM_KODU   = 4310
         private const val TAZELEME_MS  = 60_000L
         private const val POSTER_GENISLIK = 220
@@ -250,15 +239,15 @@ class RemoteWidget : AppWidgetProvider() {
         private const val KOMUT_SES_AZ  = """{"type":"transport","action":"volume","value":-0.1}"""
         private const val KOMUT_SES_COK = """{"type":"transport","action":"volume","value":0.1}"""
 
-        // Yayın beş gözü; ortadaki (indeks 2) seçili olan.
-        private val POSTER_ID = listOf(
-            R.id.widget_poster1, R.id.widget_poster2, R.id.widget_poster3,
-            R.id.widget_poster4, R.id.widget_poster5,
+        // Deste sekmeleri: her biri aynı biçimde liste döndüren uç.
+        internal val LISTELER = listOf(
+            "/api/v1/continue_watching", "/api/v1/lists/izlenecek", "/api/v1/favorites", "/api/v1/watched",
         )
-        private const val MERKEZ = 2
+        private val SEKME_ID = listOf(R.id.widget_sekme0, R.id.widget_sekme1, R.id.widget_sekme2, R.id.widget_sekme3)
         private const val SERIT_KAC = 12          // yayın dolaştığı Devam Et derinliği
         private const val PREF = "widget"
-        private const val ANAHTAR_SECIM = "yay_secim"
+        private const val ANAHTAR_SEKME = "deste_sekme"
+        private const val ANAHTAR_SON_SEKME = "deste_son_sekme"
         private const val ANAHTAR_SERIT = "yay_govde"
         private const val ANAHTAR_TOKEN = "giris_token"
         private const val ANAHTAR_TOKEN_AT = "giris_token_at"
@@ -305,32 +294,22 @@ class RemoteWidget : AppWidgetProvider() {
                 .edit().putBoolean(ANAHTAR_YOK, yok).apply()
         }
 
-        /** Yayın ortasındaki kart — widget yeniden çizilse de yerinde kalsın diye diskte. */
-        private fun secim(context: Context): Int =
-            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt(ANAHTAR_SECIM, 0)
+        /** Destede gösterilen liste (LISTELER indeksi). */
+        internal fun sekme(context: Context): Int =
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt(ANAHTAR_SEKME, 0)
+                .coerceIn(0, LISTELER.lastIndex)
 
-        /** Son çizimdeki kart sayısı — ilerletme ağa çıkmadan sınırını bilsin. */
-        private fun kartAdedi(context: Context): Int =
-            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt(ANAHTAR_ADET, 0)
+        /** Seçili listenin son yanıtı (ağ yoksa son bilinen). */
+        internal fun listeGovdesi(context: Context): String? =
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(ANAHTAR_SERIT + sekme(context), null)
 
-        private fun kartAdediYaz(context: Context, adet: Int) {
-            context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .edit().putInt(ANAHTAR_ADET, adet).apply()
-        }
-
-        private fun secimYaz(context: Context, deger: Int) {
-            context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .edit().putInt(ANAHTAR_SECIM, deger).apply()
-        }
-
-        /** Şeritteki tek kart: küçültülmüş poster + televizyona yollanacak sorgu. */
-        data class Kart(val gorsel: Bitmap?, val sorgu: String)
+        /** Destedeki tek kart: televizyona yollanacak sorgu + poster + ad. */
+        data class Oge(val sorgu: String, val poster: String, val baslik: String)
 
         data class Durum(
             val baslik: String,
             val alt: String,
             val oynuyor: Boolean,
-            val devam: List<Kart> = emptyList(),
         )
 
         private fun tus(k: String) = """{"type":"key","key":"$k"}"""
@@ -399,18 +378,27 @@ class RemoteWidget : AppWidgetProvider() {
                 metinAl("$taban/api/v1/remote/status")?.also { kullanilan = taban }
             }
             kullanilan?.let { anahtarTazele(context, it) }
-            val durum = durumdan(govde)
-            // Şerit ikinci bir istektir: durum gelmediyse sunucu zaten yok, deneme.
-            // Ağ yoksa son şerit diskten gelir: yay dönmeye devam eder, posterler
-            // önbellekten — sunucu gidince şeridin kaybolup widget'ın donması yerine.
+            return durumdan(govde)
+        }
+
+        /** Seçili listeyi çeker ve saklar; içerik değiştiyse true (deste yeniden yüklenir). */
+        private fun listeTazele(context: Context): Boolean {
             val prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-            val taze = kullanilan?.let { metinAl("$it/api/v1/continue_watching") }
-            if (taze != null) prefs.edit().putString(ANAHTAR_SERIT, taze).apply()
-            return durum.copy(devam = devamKartlari(context, taze ?: prefs.getString(ANAHTAR_SERIT, null)))
+            val sekme = sekme(context)
+            val anahtar = ANAHTAR_SERIT + sekme
+            val taze = tabanla<String?>(context, null) { metinAl(it + LISTELER[sekme]) } ?: return false
+            val ayni = listeOgeleri(prefs.getString(anahtar, null)) == listeOgeleri(taze) &&
+                prefs.getInt(ANAHTAR_SON_SEKME, -1) == sekme
+            if (ayni) return false
+            prefs.edit().putString(anahtar, taze).putInt(ANAHTAR_SON_SEKME, sekme).apply()
+            return true
         }
 
         /** `/api/v1/continue_watching` -> ilk üç kart (poster indirilmiş). */
-        internal fun devamSorgulari(govde: String?): List<String> {
+        internal fun devamSorgulari(govde: String?): List<String> = listeOgeleri(govde).map { it.sorgu }
+
+        /** Any list endpoint (continue_watching, lists/..., favorites, watched) -> deck cards. */
+        internal fun listeOgeleri(govde: String?): List<Oge> {
             val dizi = govde?.takeIf { it.isNotBlank() }?.let {
                 runCatching { Json.parseToJsonElement(it).jsonObject["result"]?.jsonArray }.getOrNull()
             } ?: return emptyList()
@@ -420,36 +408,12 @@ class RemoteWidget : AppWidgetProvider() {
                 val plugin = o.metin("plugin").orEmpty()
                 if (url.isBlank() || plugin.isBlank()) return@mapNotNull null
                 // Saatin `gonder`i ile birebir aynı sorgu; episode=0 "kaldığı yerden".
-                "plugin=" + kacis(plugin) +
+                val sorgu = "plugin=" + kacis(plugin) +
                     "&url=" + kacis(url) +
                     "&title=" + kacis(o.metin("title").orEmpty()) +
                     "&poster=" + kacis(o.metin("poster").orEmpty()) +
                     "&episode=0"
-            }
-        }
-
-        private fun devamKartlari(context: Context, govde: String?): List<Kart> {
-            val posterler = posterAdresleri(govde)
-            val sorgular = devamSorgulari(govde)
-            // Seçim listenin dışına taşmışsa (kayıt kısaldı) içeri çekilir.
-            val orta = secim(context).coerceIn(0, (sorgular.size - 1).coerceAtLeast(0))
-            if (orta != secim(context)) secimYaz(context, orta)
-            // Yalnız yayda görünen gözlerin görseli indirilir: on iki posteri çözmek
-            // her tazelemeyi gereksiz yere uzatıyordu.
-            kartAdediYaz(context, sorgular.size)
-            val gorunur = (orta - MERKEZ)..(orta + MERKEZ)
-            return sorgular.mapIndexed { i, sorgu ->
-                val gorsel = if (i in gorunur) posterler.getOrNull(i)?.let { gorselAl(context, it) } else null
-                Kart(gorsel, sorgu)
-            }
-        }
-
-        private fun posterAdresleri(govde: String?): List<String> {
-            val dizi = govde?.takeIf { it.isNotBlank() }?.let {
-                runCatching { Json.parseToJsonElement(it).jsonObject["result"]?.jsonArray }.getOrNull()
-            } ?: return emptyList()
-            return dizi.take(SERIT_KAC).mapNotNull {
-                runCatching { it.jsonObject.metin("poster") }.getOrNull()
+                Oge(sorgu, o.metin("poster").orEmpty(), o.metin("title").orEmpty())
             }
         }
 
@@ -473,7 +437,7 @@ class RemoteWidget : AppWidgetProvider() {
          * ~1 MB taşıyabiliyor: tam boy üç poster bu sınırı aşıp widget'ı hiç
          * çizdirmezdi, o yüzden inSampleSize ile örnekleniyor.
          */
-        private fun gorselAl(context: Context, adres: String): Bitmap? {
+        internal fun gorselAl(context: Context, adres: String): Bitmap? {
             // Önbellek: widget her tazelemede posteri yeniden indiriyordu, ilk çizim
             // boş kalıp poster saniyeler sonra düşüyordu (Dean, 17 Eylül: "poster geç
             // geldi"). Küçültülmüş hâli diske yazılır, sonraki çizim anında dolu gelir.
@@ -490,7 +454,7 @@ class RemoteWidget : AppWidgetProvider() {
             // Yayın tam turu önbellekte kalsın (ağsız dönüşte göz boş düşmesin);
             // fazlası birikmesin.
             runCatching {
-                kap.listFiles()?.sortedByDescending { it.lastModified() }?.drop(SERIT_KAC)?.forEach { it.delete() }
+                kap.listFiles()?.sortedByDescending { it.lastModified() }?.drop(SERIT_KAC * LISTELER.size)?.forEach { it.delete() }
             }
             return bitmap
         }

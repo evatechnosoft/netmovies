@@ -90,6 +90,12 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.NetMoviesTV.Saydam" />
 
+        <!-- Widget poster destesinin adaptörü. -->
+        <service
+            android:name=".widget.PosterService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- Fare: telefon ekranı dokunmatik pad olur, kutuya BT fare olarak gider. -->
         <activity
             android:name=".widget.FareActivity"

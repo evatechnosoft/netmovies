@@ -21,6 +21,20 @@
         <item name="android:textStyle">normal</item>
     </style>
 
+    <!-- Widget liste sekmesi; seçili olan widget_hap_vurgu ile çizilir. -->
+    <style name="NmWidgetSekme">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">2dp</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:background">@drawable/widget_hap</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">#FFE8EAF0</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
     <!-- Widget poster: üçü eşit, tam yükseklik, kırpmadan sığdır. -->
     <style name="NmWidgetPoster">
         <item name="android:layout_width">0dp</item>
