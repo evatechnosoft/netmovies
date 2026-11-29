@@ -16,6 +16,7 @@ import ipaddress
 import json
 import os
 import socket
+import time
 from urllib.parse import parse_qs, urlsplit
 
 from dbus_next import BusType, Variant
@@ -35,6 +36,9 @@ HID_UUID = "00001124-0000-1000-8000-00805f9b34fb"
 IZINLI = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12")]
 ADIM = 40          # max pointer step per HID report (int8 limit is 127; smaller = smoother)
 ARALIK = 0.008     # seconds between split reports (~125 Hz)
+# The box shares one radio between this link and its Bluetooth speaker (A2DP);
+# an always-on HID link made the speaker stutter (29 Nov). Link lives only while used.
+BOSTA = float(os.getenv("BT_BOSTA_SN", "30"))
 
 # Report 1: keyboard (8 bytes), report 2: consumer control (16-bit usage),
 # report 3: mouse (buttons, x, y, wheel as int8).
@@ -196,6 +200,14 @@ class Hosts:
 
     def __init__(self):
         self.conns: dict[str, list] = {}
+        self.son = float("-inf")
+
+    def dokun(self, sure: float = 0.0) -> None:
+        """Mark use; `sure` keeps the link allowed that much longer (pairing window)."""
+        self.son = max(self.son, time.monotonic() + sure)
+
+    def aktif(self) -> bool:
+        return time.monotonic() - self.son < BOSTA
 
     def add(self, mac: str, psm: int, sock: socket.socket) -> None:
         pair = self.conns.setdefault(mac, [None, None])
@@ -225,6 +237,7 @@ class Hosts:
 
     async def press(self, name: str, macs: list[str]) -> list[str]:
         rid, usage = KEYS[name]
+        self.dokun()
         sent = []
         for mac in macs:
             intr = self.conns.get(mac, [None, None])[1]
@@ -240,6 +253,7 @@ class Hosts:
         return sent
 
     async def pointer(self, dx: int, dy: int, wheel: int, button: int) -> None:
+        self.dokun()
         targets = self.ready()
         if not targets:
             try:
@@ -280,6 +294,9 @@ async def listen(psm: int, hosts: Hosts) -> None:
     srv.setblocking(False)
     while True:
         conn, addr = await loop.sock_accept(srv)
+        if not hosts.aktif():
+            conn.close()  # box reconnecting on its own while idle: keep the radio free
+            continue
         conn.setblocking(False)
         hosts.add(addr[0], psm, conn)
         loop.create_task(hosts.watch(addr[0], conn))
@@ -310,6 +327,14 @@ async def main() -> None:
     hosts = Hosts()
     for psm in (PSM_CTRL, PSM_INTR):
         asyncio.get_running_loop().create_task(listen(psm, hosts))
+    async def bekci() -> None:
+        while True:
+            await asyncio.sleep(5)
+            if hosts.conns and not hosts.aktif():
+                for mac in list(hosts.conns):
+                    hosts.drop(mac)
+
+    asyncio.get_running_loop().create_task(bekci())
     print("hazir", flush=True)
 
     hareketler: asyncio.Queue = asyncio.Queue(maxsize=256)
@@ -356,6 +381,7 @@ async def main() -> None:
                     await hosts.connect(mac)
                 body = {"ok": True, "gonderildi": await hosts.press(url.path[5:], targets)}
             elif url.path == "/eslestir":
+                hosts.dokun(120)
                 await adapter_props(bus, Pairable=Variant("b", True), PairableTimeout=Variant("u", 180),
                                     Discoverable=Variant("b", True), DiscoverableTimeout=Variant("u", 180))
                 body = {"ok": True, "sure_sn": 180}
@@ -378,6 +404,10 @@ async def main() -> None:
 
 
 def _self_check() -> None:
+    h = Hosts()
+    assert not h.aktif()
+    h.dokun()
+    assert h.aktif()
     assert report(2, 0x0223) == b"\xa1\x02\x23\x02" and release(1) == b"\xa1\x01" + bytes(8)
     assert mouse(-1, 300, 0, 1) == bytes([0xA1, 3, 1, 0xFF, 127, 0])
     steps = split(130, -7)
