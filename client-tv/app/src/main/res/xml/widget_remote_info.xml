@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  4x3 varsayılan: poster şeridi + yön pad'i + sarma satırı ancak bu boya sığıyor.
+  4x4 varsayılan: arama + sekmeler + deste + yön pad'i + sarma satırı; 4x3 sıkışıyordu.
   resizeMode açık — küçültülünce alt satırlar kırpılır, büyütülünce posterler
   büyür. updatePeriodMillis sistemin en sık izin verdiği değer (30 dk); dakikalık
   tazeleme AlarmManager ile, widget varken kuruluyor.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
-    android:minHeight="180dp"
+    android:minHeight="250dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="3"
+    android:targetCellHeight="4"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:initialLayout="@layout/widget_remote"
