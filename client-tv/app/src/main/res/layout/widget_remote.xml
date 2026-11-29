@@ -9,9 +9,8 @@
   (Dean, 17 Eylül: "o tuşlar ne öyle"). Orta sütun yukarı/OK/aşağı, yanlar sol/sağ;
   alt köşelerde geri ve ana ekran — parmak pad'in üstünde kalır, adım adım gezinir.
 
-  Poster yayı: merkez büyük ve seçili, kenarlar küçülüp solar. RemoteViewsService/
-  Factory DEĞİL, beş sabit ImageView — beş görsel için ayrı servis + adaptör
-  taşımaya değmez; seçili indeks SharedPreferences'ta durur.
+  Poster destesi (StackView): yana kaydırma widget'ta yok, deste yukarı/aşağı
+  çevrilir. Dört liste sekmesi: Devam / İzlenecek / Listem / İzlenen.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -20,10 +19,64 @@
     android:background="@drawable/widget_zemin"
     android:padding="10dp">
 
+    <!-- Üst kısım parmağın yetişmediği yer: oraya dokunmak az gereken şeyler
+         (arama, liste seçimi, poster destesi), sık basılan tuşlar altta (Dean, 29 Kas). -->
+    <TextView
+        android:id="@+id/widget_arama_cubuk"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:background="@drawable/widget_hap"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:maxLines="1"
+        android:textColor="#B3FFFFFF"
+        android:textSize="13sp"
+        android:text="🔍  Film veya dizi ara" />
+
+    <!-- Liste sekmeleri: destede hangi liste görünsün. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <TextView android:id="@+id/widget_sekme0" style="@style/NmWidgetSekme" android:text="Devam" />
+        <TextView android:id="@+id/widget_sekme1" style="@style/NmWidgetSekme" android:text="İzlenecek" />
+        <TextView android:id="@+id/widget_sekme2" style="@style/NmWidgetSekme" android:text="Listem" />
+        <TextView android:id="@+id/widget_sekme3" style="@style/NmWidgetSekme" android:text="İzlenen" />
+    </LinearLayout>
+
+    <!-- Poster destesi: parmakla yukarı/aşağı çevrilir, kendiliğinden de döner;
+         öndeki postere dokunmak televizyonda açar. RemoteViewsService ile beslenir
+         (PosterService) çünkü widget'ta yana kaydırma yok. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.8"
+        android:paddingTop="6dp">
+
+        <StackView
+            android:id="@+id/widget_deste"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:loopViews="true" />
+
+        <TextView
+            android:id="@+id/widget_deste_bos"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:textColor="#80FFFFFF"
+            android:textSize="12sp"
+            android:text="Liste boş" />
+    </FrameLayout>
+
     <TextView
         android:id="@+id/widget_baslik"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingTop="6dp"
         android:maxLines="1"
         android:ellipsize="end"
         android:textColor="#FFFFFFFF"
@@ -40,61 +93,6 @@
         android:textColor="#B3FFFFFF"
         android:textSize="11sp"
         android:text="—" />
-
-    <!-- Devam Et yayı: merkez büyük ve seçili, kenarlara doğru küçülür. Kenardaki
-         postere dokunmak onu merkeze kaydırır, merkeze dokunmak televizyonda açar. -->
-    <LinearLayout
-        android:id="@+id/widget_posterler"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1.5"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:baselineAligned="false">
-
-        <ImageView
-            android:id="@+id/widget_poster1"
-            style="@style/NmWidgetPoster"
-            android:layout_weight="0.7"
-            android:layout_marginTop="15dp"
-            android:layout_marginBottom="15dp"
-            android:alpha="0.45"
-            android:contentDescription="@string/widget_poster_aciklama" />
-
-        <ImageView
-            android:id="@+id/widget_poster2"
-            style="@style/NmWidgetPoster"
-            android:layout_weight="1"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:alpha="0.75"
-            android:contentDescription="@string/widget_poster_aciklama" />
-
-        <ImageView
-            android:id="@+id/widget_poster3"
-            style="@style/NmWidgetPoster"
-            android:layout_weight="1.5"
-            android:contentDescription="@string/widget_poster_aciklama" />
-
-        <ImageView
-            android:id="@+id/widget_poster4"
-            style="@style/NmWidgetPoster"
-            android:layout_weight="1"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:alpha="0.75"
-            android:contentDescription="@string/widget_poster_aciklama" />
-
-        <ImageView
-            android:id="@+id/widget_poster5"
-            style="@style/NmWidgetPoster"
-            android:layout_weight="0.7"
-            android:layout_marginTop="15dp"
-            android:layout_marginBottom="15dp"
-            android:alpha="0.45"
-            android:contentDescription="@string/widget_poster_aciklama" />
-    </LinearLayout>
 
     <!-- Yön pad'i: artı. Üç satır, orta sütun ▲ OK ▼. -->
     <LinearLayout

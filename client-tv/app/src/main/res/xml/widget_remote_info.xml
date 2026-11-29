@@ -15,4 +15,5 @@
     android:initialLayout="@layout/widget_remote"
     android:previewLayout="@layout/widget_remote"
     android:description="@string/widget_aciklama"
+    android:autoAdvanceViewId="@id/widget_deste"
     android:updatePeriodMillis="1800000" />
