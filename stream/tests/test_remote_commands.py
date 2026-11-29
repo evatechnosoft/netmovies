@@ -89,5 +89,20 @@ class SistemTusuTest(unittest.TestCase):
         self.assertEqual(remote._KEYS, set(remote._ATV_TUSLARI))
 
 
+class FarePaketiTest(unittest.TestCase):
+    def test_values_are_clamped(self) -> None:
+        import json
+        paket = json.loads(remote.fare_paketi({"dx": 99999, "dy": -5, "w": -100, "b": 1}))
+        self.assertEqual({"dx": 2000, "dy": -5, "w": -20, "b": 1}, paket)
+
+    def test_bad_input_is_rejected(self) -> None:
+        self.assertIsInstance(remote.fare_paketi({"dx": "sol"}), str)
+        self.assertIsInstance(remote.fare_paketi({"b": 3}), str)
+
+    def test_fare_needs_pin(self) -> None:
+        from Core.Modules import _pin
+        self.assertIn("/api/v1/remote/fare", _pin._KORUMALI_API)
+
+
 if __name__ == "__main__":
     unittest.main()

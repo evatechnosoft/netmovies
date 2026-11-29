@@ -206,6 +206,20 @@ services:
   # Eşleşme sertifikası data/atv'de (bir kez `--eslestir`). Yalnız KAPATIR; uykudaki
   # kutu ağda yok, açmak TV kumandası/CEC'te kalır.
   # ponytail: her başlangıçta pip kurar (internet ister); sık yeniden başlarsa küçük imaj yap.
+  # Bluetooth klavye + fare: kutuya HID cihaz olarak bağlanır (uykudan uyandırmaz).
+  # Host ön koşulu: bluetoothd -P input, hci0 class 0x002540 (bkz. scripts/bt_klavye.py).
+  btkumanda:
+    image          : python:3.12-slim
+    container_name : netmovies-btkumanda
+    restart        : unless-stopped
+    network_mode   : host
+    privileged     : true
+    working_dir    : /app
+    command        : sh -c "pip install -q --no-cache-dir dbus-next==0.2.3 && python -u scripts/bt_klavye.py"
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - /run/dbus:/run/dbus
+
   atv:
     image          : python:3.12-slim
     container_name : netmovies-atv
