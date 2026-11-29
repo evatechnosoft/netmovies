@@ -2,12 +2,13 @@ package com.evaitec.netmovies.tv.widget
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
-import android.widget.FrameLayout
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.concurrent.thread
@@ -35,27 +36,36 @@ class FareActivity : Activity() {
 
     override fun onCreate(kayit: Bundle?) {
         super.onCreate(kayit)
+        // Small panel at the bottom, home screen stays visible; tapping outside closes it.
+        setFinishOnTouchOutside(true)
         val pad = TextView(this).apply {
-            text = "sür: imleç  ·  dokun: tıkla\niki parmak: kaydır"
+            text = "sür: imleç · dokun: tıkla · iki parmak: kaydır"
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#9A93B8"))
-            textSize = 14f
-            setBackgroundColor(Color.parseColor("#1B1830"))
+            textSize = 12f
+            background = kose("#1B1830", 14)
             setOnTouchListener(Dokunus())
         }
         val alt = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(dugme("↩ Geri") { RemoteWidget.komutYolla(applicationContext, """{"type":"key","key":"BACK"}""") })
             addView(dugme("⌂ Ana ekran") { RemoteWidget.komutYolla(applicationContext, """{"type":"key","key":"HOME"}""") })
-            addView(dugme("✕ Kapat", arkada = false) { finish() })
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0F0D1C"))
-            addView(pad, LinearLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(alt, LinearLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(64)))
+            background = kose("#0F0D1C", 18)
+            setPadding(dp(10), dp(10), dp(10), dp(6))
+            addView(pad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(alt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)))
         })
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, dp(PANEL_DP))
+        window.setGravity(Gravity.BOTTOM)
         thread(isDaemon = true, name = "fare-gonder") { gonderDongusu() }
+    }
+
+    private fun kose(renk: String, yaricap: Int) = GradientDrawable().apply {
+        setColor(Color.parseColor(renk))
+        cornerRadius = dp(yaricap).toFloat()
     }
 
     override fun onDestroy() {
@@ -68,7 +78,7 @@ class FareActivity : Activity() {
     private fun dugme(yazi: String, arkada: Boolean = true, is_: () -> Unit) = TextView(this).apply {
         text = yazi
         gravity = Gravity.CENTER
-        textSize = 16f
+        textSize = 13f
         setTextColor(Color.WHITE)
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
         setOnClickListener {
@@ -156,6 +166,7 @@ class FareActivity : Activity() {
         private const val DOKUN_PX = 10
         private const val DOKUN_MS = 300L
         private const val TEKER_PX = 36f
+        private const val PANEL_DP = 260
     }
 }
 

@@ -169,9 +169,9 @@
         android:orientation="horizontal"
         android:paddingTop="6dp">
 
-        <TextView android:id="@+id/widget_guc" style="@style/NmWidgetDugme" android:text="⏻" />
+        <ImageView android:id="@+id/widget_guc" style="@style/NmWidgetDugme" android:src="@drawable/ic_guc" android:scaleType="centerInside" android:padding="5dp" android:contentDescription="Güç" />
         <TextView android:id="@+id/widget_ses_az" style="@style/NmWidgetDugme" android:text="🔉" />
         <TextView android:id="@+id/widget_ses_cok" style="@style/NmWidgetDugme" android:text="🔊" />
-        <TextView android:id="@+id/widget_fare" style="@style/NmWidgetDugme" android:text="🖱️" />
+        <ImageView android:id="@+id/widget_fare" style="@style/NmWidgetDugme" android:src="@drawable/ic_fare" android:scaleType="centerInside" android:padding="5dp" android:contentDescription="Fare" />
     </LinearLayout>
 </LinearLayout>
