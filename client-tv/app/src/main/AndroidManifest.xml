@@ -96,7 +96,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait" />
+            android:theme="@style/Theme.NetMoviesTV.Saydam" />
 
         <!-- Telefonda arama: sonuç listesi + bilgi kartı. Saydam DEĞİL, kendi
              ekranı; geri basınca widget'a dönülür, uygulama açılmaz. -->
