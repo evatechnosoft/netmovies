@@ -190,6 +190,12 @@ async def remote_command(request: Request):
             task.add_done_callback(_arka_plan.discard)
             return {**api_v1_global_message, "result": {"ok": True, "as": "play"}}
 
+    # TV uygulaması önde değilse kuyruktaki tuşu okuyan olmaz (yoklama arka planda da
+    # sürer, `_last_poll` bunu ayırt edemez): tuş köprüyle kutuya sistem tuşu gider.
+    if cmd["type"] == "key" and (atv_tusu := _ATV_TUSLARI.get(cmd["key"])):
+        if await _kutuda_baska_uygulama():
+            return await _kopruye_tus(atv_tusu)
+
     enqueue(cmd)
     return {**api_v1_global_message, "result": {"ok": True, "as": cmd["type"]}}
 
@@ -330,3 +336,38 @@ async def remote_power(request: Request):
     if not govde.get("ok"):
         return _err(str(govde.get("hata") or "kutuya ulasilamadi"))
     return {**api_v1_global_message, "result": {"ok": True, **govde}}
+
+
+# Kumanda tuşu → Android TV Remote tuş adı (scripts/atv_power.py `/tus/<AD>`).
+_ATV_TUSLARI = {
+    "UP": "DPAD_UP", "DOWN": "DPAD_DOWN", "LEFT": "DPAD_LEFT", "RIGHT": "DPAD_RIGHT",
+    "CENTER": "DPAD_CENTER", "BACK": "BACK", "HOME": "HOME", "MENU": "MENU",
+}
+_TV_PAKETI = "com.evaitec.netmovies.tv"
+_KOPRU_TIMEOUT = httpx.Timeout(connect=2.0, read=5.0, write=2.0, pool=2.0)
+
+
+def baska_uygulama_mi(saglik: dict) -> bool:
+    """Köprünün /saglik yanıtı: kutu uyanık ve önde NetMovies dışında bir uygulama var mı."""
+    uygulama = str(saglik.get("uygulama") or "")
+    return bool(saglik.get("uyanik")) and bool(uygulama) and uygulama != _TV_PAKETI
+
+
+async def _kutuda_baska_uygulama() -> bool:
+    # Köprü yoksa/bozuksa eski davranış (kuyruk) sürer; tuş kaybolmaz.
+    try:
+        async with httpx.AsyncClient(timeout=_KOPRU_TIMEOUT) as istemci:
+            return baska_uygulama_mi((await istemci.get(f"{_KOPRU_URL}/saglik")).json())
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
+async def _kopruye_tus(ad: str):
+    try:
+        async with httpx.AsyncClient(timeout=_KOPRU_TIMEOUT) as istemci:
+            govde = (await istemci.get(f"{_KOPRU_URL}/tus/{ad}")).json()
+    except (httpx.HTTPError, ValueError) as hata:
+        return _err(f"kopru yanit vermedi: {type(hata).__name__}")
+    if not govde.get("ok"):
+        return _err(str(govde.get("hata") or "kutuya ulasilamadi"))
+    return {**api_v1_global_message, "result": {"ok": True, "as": "system_key"}}

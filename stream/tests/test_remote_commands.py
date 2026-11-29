@@ -72,5 +72,22 @@ class RemoteCommandTest(unittest.TestCase):
         self.assertIsInstance(remote.build_command({"type": "web", "url": "file:///etc/passwd"}), str)
 
 
+class SistemTusuTest(unittest.TestCase):
+    """NetMovies önde değilse tuş kuyruğa değil köprüye gider."""
+
+    def test_other_app_in_front_goes_to_bridge(self) -> None:
+        self.assertTrue(remote.baska_uygulama_mi({"uyanik": True, "uygulama": "com.google.android.youtube.tv"}))
+
+    def test_netmovies_in_front_stays_in_queue(self) -> None:
+        self.assertFalse(remote.baska_uygulama_mi({"uyanik": True, "uygulama": "com.evaitec.netmovies.tv"}))
+
+    def test_sleeping_or_unknown_box_stays_in_queue(self) -> None:
+        self.assertFalse(remote.baska_uygulama_mi({"uyanik": False, "uygulama": "com.google.android.youtube.tv"}))
+        self.assertFalse(remote.baska_uygulama_mi({"uyanik": True}))
+
+    def test_every_remote_key_has_a_box_key(self) -> None:
+        self.assertEqual(remote._KEYS, set(remote._ATV_TUSLARI))
+
+
 if __name__ == "__main__":
     unittest.main()
