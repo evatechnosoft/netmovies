@@ -138,14 +138,20 @@ async def _yil_ve_rozet(ogeler: list[dict]) -> None:
     Tekilleştirmeden ÖNCE çalışır: yıl birleştirme anahtarının parçası.
     """
     rozetler = lang_memo.rozetler()
-    for sira, oge in enumerate(ogeler):
+    # Ana sayfadan farklı olarak arama TMDB'ye gidebilir: sonuç sayısı onlarla ölçülü.
+    # İstekler paralel: sırayla 14 TMDB turu aramaya saniyeler ekliyordu (29 Kas).
+    # Yıl ve tür aynı istekten önbelleğe düşer.
+    puanlar = await asyncio.gather(
+        *(rating_for(o.get("title") or "", fetch=sira < _ZENGIN_TAVANI) for sira, o in enumerate(ogeler)),
+        return_exceptions=True,
+    )
+    for oge, puan in zip(ogeler, puanlar):
         baslik = oge.get("title") or ""
         rozet  = rozetler.get(lang_memo.anahtar(baslik))
         if rozet:
             oge["lang"] = rozet
-        # Ana sayfadan farklı olarak arama TMDB'ye gidebilir: sonuç sayısı onlarla
-        # ölçülü ve kullanıcı arama sonucunu beklemeye razı. Yıl aynı aramadan gelir.
-        puan = await rating_for(baslik, fetch=sira < _ZENGIN_TAVANI)
+        if isinstance(puan, BaseException):
+            puan = None
         if puan is not None:
             oge["rating"] = puan
         yil = yapim_yili(oge, year_for(baslik), type_for(baslik))
