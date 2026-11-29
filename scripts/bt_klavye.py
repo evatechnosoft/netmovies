@@ -381,10 +381,10 @@ async def main() -> None:
                     await hosts.connect(mac)
                 body = {"ok": True, "gonderildi": await hosts.press(url.path[5:], targets)}
             elif url.path == "/eslestir":
-                hosts.dokun(120)
-                await adapter_props(bus, Pairable=Variant("b", True), PairableTimeout=Variant("u", 180),
-                                    Discoverable=Variant("b", True), DiscoverableTimeout=Variant("u", 180))
-                body = {"ok": True, "sure_sn": 180}
+                hosts.dokun(600)
+                await adapter_props(bus, Pairable=Variant("b", True), PairableTimeout=Variant("u", 600),
+                                    Discoverable=Variant("b", True), DiscoverableTimeout=Variant("u", 600))
+                body = {"ok": True, "sure_sn": 600}
             elif url.path == "/durum":
                 body = {"ok": True, "bagli": hosts.ready()}
             else:
