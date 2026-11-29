@@ -144,6 +144,10 @@ class RemoteWidget : AppWidgetProvider() {
             setOnClickPendingIntent(R.id.widget_mikrofon, giris(context, KumandaGirisActivity.MOD_SES))
             setOnClickPendingIntent(R.id.widget_ara, giris(context, KumandaGirisActivity.MOD_METIN))
             dugme(context, R.id.widget_geri_tus, tus("BACK"))
+            setOnClickPendingIntent(R.id.widget_fare, PendingIntent.getActivity(
+                context, 4320, Intent(context, FareActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ))
 
             // Devam Et yayı. Ortadaki göz seçili karttır: dokunmak televizyonda açar.
             // Yandaki gözlere dokunmak seçimi oraya kaydırır — yay böyle geziliyor.
@@ -565,9 +569,12 @@ class RemoteWidget : AppWidgetProvider() {
         internal fun komutYolla(context: Context, govde: String): Boolean = komutYaniti(context, govde) != null
 
         /** Like [komutYolla], but returns the server's reply body (null on failure). */
-        internal fun komutYaniti(context: Context, govde: String): String? = tabanla<String?>(context, null) { taban ->
+        internal fun komutYaniti(context: Context, govde: String): String? = postla(context, "/api/v1/remote/command", govde)
+
+        /** POST a JSON body to [yol] on the active server; reply body or null. */
+        internal fun postla(context: Context, yol: String, govde: String): String? = tabanla<String?>(context, null) { taban ->
           runCatching {
-            val conn = (URL(taban + "/api/v1/remote/command")
+            val conn = (URL(taban + yol)
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true

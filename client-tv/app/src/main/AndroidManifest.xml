@@ -90,6 +90,14 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.NetMoviesTV.Saydam" />
 
+        <!-- Fare: telefon ekranı dokunmatik pad olur, kutuya BT fare olarak gider. -->
+        <activity
+            android:name=".widget.FareActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
+
         <!-- Telefonda arama: sonuç listesi + bilgi kartı. Saydam DEĞİL, kendi
              ekranı; geri basınca widget'a dönülür, uygulama açılmaz. -->
         <activity

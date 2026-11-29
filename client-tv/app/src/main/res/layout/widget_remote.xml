@@ -172,5 +172,6 @@
         <TextView android:id="@+id/widget_guc" style="@style/NmWidgetDugme" android:text="⏻" />
         <TextView android:id="@+id/widget_ses_az" style="@style/NmWidgetDugme" android:text="🔉" />
         <TextView android:id="@+id/widget_ses_cok" style="@style/NmWidgetDugme" android:text="🔊" />
+        <TextView android:id="@+id/widget_fare" style="@style/NmWidgetDugme" android:text="🖱️" />
     </LinearLayout>
 </LinearLayout>
