@@ -99,6 +99,8 @@ class PlayerKeys(
         val ne = e.nativeKeyEvent
         // DOWN'unu görmediğimiz UP (önceki ekranda basılmış tuşun bırakılması) yutulur.
         if (!tusKapisi.kabul(ne.action, ne.keyCode)) return true
+        // Kumandaya dokunan uyanıktır: otomatik geçiş sayacı baştan.
+        if (ne.action == NKey.ACTION_DOWN) core.otoGecisSayisi = 0
         // Basılı tutmayla açılan panele parmak kalkana dek gelen tekrarlar gitmesin.
         if (controller.swallowsHeldRepeat(ne)) return true
         // Tuş göstergesi: kökten aşağı ilk yol, her tuş buraya uğrar.
@@ -155,6 +157,14 @@ class PlayerKeys(
                             else -> dispatch(RemoteAction.PLAY_PAUSE)
                         }
                     }
+                }
+                true
+            }
+            // "Hâlâ izliyor musun?": SAĞ = sonraki bölüm, başka tuş = burada devam (GERİ çıkışa kalır).
+            core.halaIzliyor && ne.keyCode != NKey.KEYCODE_BACK -> {
+                if (ne.action == NKey.ACTION_DOWN) {
+                    if (sag) core.nextEpIndex?.let { core.goToEpisode(it) }
+                    else { core.halaIzliyor = false; core.exo.play() }
                 }
                 true
             }

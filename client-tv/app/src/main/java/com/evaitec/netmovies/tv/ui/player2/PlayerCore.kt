@@ -185,6 +185,12 @@ class PlayerCore(
     var markers by mutableStateOf<Markers?>(null)
     var geriSayim by mutableStateOf<Int?>(null)
     var otoGecisIptal by mutableStateOf(false)
+    /** Kumandaya dokunulmadan yapılan otomatik bölüm geçişi sayısı; tuşa basınca sıfırlanır. */
+    var otoGecisSayisi by mutableIntStateOf(0)
+    /** Sınır aşıldı: oynatma durdu, "Hâlâ izliyor musun?" kartı açık (uyuyakalınca kaldığı yer kaybolmasın). */
+    var halaIzliyor by mutableStateOf(false)
+    /** Otomatik atlanan son açılışın bitişi: geri sarıp açılışa dönen tekrar atlatılmasın. */
+    internal var otoAtlananAcilis: Long? = null
 
     // ---- iç durum
     internal lateinit var scope: CoroutineScope
@@ -255,7 +261,7 @@ class PlayerCore(
 
     /** Geri sayım koşulu: jenerik başladı (işaret varsa) ya da akış bitti. */
     internal val sayimBaslasin: Boolean
-        get() = nextEpIndex != null && !otoGecisIptal && !akisGecersiz &&
+        get() = nextEpIndex != null && !otoGecisIptal && !akisGecersiz && !halaIzliyor &&
             gecisBekleyen == null && (jenerikte || akisBitti)
 
     /**
@@ -346,6 +352,7 @@ class PlayerCore(
         // Kilit STATE_READY'de ya da çözümleme bitince açılır.
         if (gecisBekleyen != null) return
         gecisBekleyen = idx
+        halaIzliyor = false
         carryOverMs = 0L
         currentEpIndex = idx
         playRequested = true
@@ -475,6 +482,7 @@ fun rememberPlayerCore(item: MediaItem, library: Library, onExit: () -> Unit): P
     // Cihaza özel: tunneling desteği televizyonun kod çözücüsünün meselesi.
     val oynaticiPrefs = remember { context.getSharedPreferences("player", android.content.Context.MODE_PRIVATE) }
     val tunneling = remember { mutableStateOf(oynaticiPrefs.getBoolean("tunneling", true)) }
+    remember { com.evaitec.netmovies.tv.data.OtoAtla.yukle(context) }
     val trackSelector = remember {
         DefaultTrackSelector(context).apply {
             setParameters(
@@ -1040,12 +1048,31 @@ fun rememberPlayerCore(item: MediaItem, library: Library, onExit: () -> Unit): P
     val sonraki = core.nextEpIndex
     LaunchedEffect(core, sayim, sonraki) {
         if (!sayim || sonraki == null) { core.geriSayim = null; return@LaunchedEffect }
-        for (kalan in NEXT_COUNTDOWN_SEC downTo 1) {
+        if (com.evaitec.netmovies.tv.data.halaIzliyorSorulsun(core.otoGecisSayisi)) {
+            core.exo.pause()
+            core.halaIzliyor = true
+            PlaybackLog.info("oynatma", "hâlâ izliyor mu? ${core.otoGecisSayisi} otomatik geçiş, durduruldu")
+            return@LaunchedEffect
+        }
+        // Otomatik atla açıksa jenerikte geri sayım beklenmez.
+        val sure = if (com.evaitec.netmovies.tv.data.OtoAtla.acik) 0 else NEXT_COUNTDOWN_SEC
+        for (kalan in sure downTo 1) {
             core.geriSayim = kalan
             delay(1000)
         }
         core.geriSayim = null
+        core.otoGecisSayisi++
         core.goToEpisode(sonraki)
+    }
+
+    // Otomatik atla: açılış penceresine girilince bir kez atlanır.
+    val acilista = core.acilisAtlanabilir
+    LaunchedEffect(core, acilista, com.evaitec.netmovies.tv.data.OtoAtla.acik) {
+        val bit = core.introRangeMs?.second ?: return@LaunchedEffect
+        if (acilista && com.evaitec.netmovies.tv.data.OtoAtla.acik && core.otoAtlananAcilis != bit) {
+            core.otoAtlananAcilis = bit
+            core.skipIntro()
+        }
     }
 
     return core

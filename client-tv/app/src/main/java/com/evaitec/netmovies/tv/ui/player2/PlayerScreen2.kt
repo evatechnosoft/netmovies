@@ -222,9 +222,10 @@ fun PlayerScreen2(
     // Jenerikte geri sayımlı geçiş; işaretsizde son 70 sn teklif (otomatik geçiş yok).
     if (nextEp != null) {
       val geriSayim = core.geriSayim
-      if (geriSayim != null || (core.sonrakiTeklif && !panelAcik)) {
+      if (geriSayim != null || core.halaIzliyor || (core.sonrakiTeklif && !panelAcik)) {
+        val etiket = episodeLabel(core.episodes[nextEp], nextEp)
         NextEpisodeCard(
-          label = episodeLabel(core.episodes[nextEp], nextEp),
+          label = if (core.halaIzliyor) "Hâlâ izliyor musun?  ·  $etiket" else etiket,
           countdown = geriSayim,
           onPlay = { core.goToEpisode(nextEp) },
         )
