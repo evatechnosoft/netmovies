@@ -99,6 +99,9 @@ def _alakali(ogeler: list, sorgu: str) -> list:
 # cache'li; yine de her sonuç için çağırmak aramayı gereksiz uzatır — listenin
 # görünen başı zenginleşir, altı kaydırdıkça zaten yeniden aranır.
 _ZENGIN_TAVANI = 14
+# Bölüm sayısı süs bilgisidir: en yavaş sağlayıcının load_item'ını 12 sn beklemek
+# aramayı uzatıyordu (29 Kas, soğuk arama 5-10 sn). Yetişmeyen kart sayısız kalır.
+_ZENGIN_TIMEOUT = 3.0
 
 
 def _kullanici_agirliklari() -> dict[str, int]:
@@ -181,7 +184,7 @@ async def _bolum_sayilari(ogeler: list[dict], client_headers: dict) -> None:
                     },
                     client_headers = client_headers,
                 ),
-                timeout = _KAYNAK_TIMEOUT,
+                timeout = _ZENGIN_TIMEOUT,
             )
         except Exception:
             return
@@ -200,7 +203,7 @@ async def _bolum_sayilari(ogeler: list[dict], client_headers: dict) -> None:
 # Kart gizlenmez, "Sinemada" rozeti alır; istemci rozeti `lang` içindeki bu değerden çizer.
 SINEMADA = "SINEMA"
 YAKINDA  = "YAKINDA"   # yapım yılı gelecek yıl: henüz vizyona girmedi
-_SINEMA_TIMEOUT = 6.0
+_SINEMA_TIMEOUT = 4.0
 
 
 def _yeni_film(oge: dict, bu_yil: int) -> bool:
