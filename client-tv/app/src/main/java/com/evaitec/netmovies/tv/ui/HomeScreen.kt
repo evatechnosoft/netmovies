@@ -671,6 +671,12 @@ private fun TopBar(
         TvTopBarButton("▦", onClick = onOpenBrowse, compact = true, modifier = ad("Kaynaklar"))
         TvTopBarButton("🗓", onClick = onOpenAgenda, compact = true, modifier = ad("Ajanda"))
         TvTopBarButton("★", onClick = onOpenFollowing, compact = true, modifier = ad("Listem"))
+        if (telefon) {
+            val baglam = androidx.compose.ui.platform.LocalContext.current
+            TvTopBarButton("🖱", onClick = {
+                baglam.startActivity(android.content.Intent(baglam, com.evaitec.netmovies.tv.widget.FareActivity::class.java))
+            }, compact = true, modifier = ad("Fare"))
+        }
         Text(
             text = odakAdi.orEmpty(),
             fontSize = NmType.Label,
