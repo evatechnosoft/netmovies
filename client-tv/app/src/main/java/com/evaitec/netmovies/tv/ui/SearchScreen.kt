@@ -2,6 +2,10 @@ package com.evaitec.netmovies.tv.ui
 
 import com.evaitec.netmovies.tv.data.kullaniciMesaji
 import android.content.Context
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -123,6 +127,8 @@ fun SearchScreen(state: SearchState, onSelect: (MediaItem) -> Unit, onBack: () -
     var aramaHatasi by remember { mutableStateOf<String?>(null) }
 
     var aramaIsi by remember { mutableStateOf<Job?>(null) }
+    // Sesli arama (Dean, 29 Kas): kumanda mikrofonu sistemin konuşma tanımasıyla, Türkçe.
+    var sesHatasi by remember { mutableStateOf<String?>(null) }
 
     // kaydet=false: live search from the grid keyboard; partial words must not fill history.
     fun ara(terim: String, kaydet: Boolean = true) {
@@ -176,6 +182,19 @@ fun SearchScreen(state: SearchState, onSelect: (MediaItem) -> Unit, onBack: () -
         onSelect(oge)
     }
 
+    val sesBaslatici = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { sonuc ->
+        val metin = sonuc.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!metin.isNullOrBlank()) ara(metin)
+    }
+    fun sesBaslat() {
+        val niyet = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Ne izlemek istersin?")
+        // Konuşma tanıma uygulaması kaldırılmış kutuda çökme yerine düğmede uyarı.
+        runCatching { sesBaslatici.launch(niyet) }.onFailure { sesHatasi = "🎤 Ses tanıma yok" }
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = NmDim.SafeH)) {
         NmSearchHeader(
             title = "🔎  Arama",
@@ -205,6 +224,7 @@ fun SearchScreen(state: SearchState, onSelect: (MediaItem) -> Unit, onBack: () -
                     if (state.results != null && state.query.isNotBlank()) ara(state.query)
                 }
             }
+            SourceChip(sesHatasi ?: "🎤 Sesli", active = false, favori = false) { sesHatasi = null; sesBaslat() }
             Text("   Klavye:", fontSize = NmType.Label, color = NmColor.OnSurfaceMuted)
             KlavyeModu.entries.forEach { mod ->
                 SourceChip(mod.etiket, active = klavye == mod, favori = false) {
