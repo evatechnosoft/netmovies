@@ -12,6 +12,7 @@
 # vermeyen eski istemciler eski davranışı (anında dön) aynen görür.
 
 import asyncio
+import json
 import os
 import time
 
@@ -371,3 +372,46 @@ async def _kopruye_tus(ad: str):
     if not govde.get("ok"):
         return _err(str(govde.get("hata") or "kutuya ulasilamadi"))
     return {**api_v1_global_message, "result": {"ok": True, "as": "system_key"}}
+
+
+# Fare: telefon dokunmatik yüzeyi → host'taki BT HID köprüsü (scripts/bt_klavye.py, UDP).
+# UDP çünkü hareket akışında kaybolan bir paket önemsiz, bekleme önemli.
+_FARE_HEDEF = (os.getenv("BT_FARE_HOST", "host.docker.internal"), int(os.getenv("BT_FARE_PORT", "3313")))
+_FARE_SINIR = 2000
+
+
+def fare_paketi(veri: dict) -> bytes | str:
+    """İstemci gövdesini doğrula, köprünün beklediği JSON'a çevir."""
+    try:
+        dx, dy, w = (int(veri.get(k, 0)) for k in ("dx", "dy", "w"))
+        b = int(veri.get("b", 0))
+    except (TypeError, ValueError):
+        return "dx/dy/w/b tamsayı olmalı"
+    if b not in (0, 1, 2, 4):
+        return "b 0/1/2/4 olmalı"
+    sinirla = lambda v: max(-_FARE_SINIR, min(_FARE_SINIR, v))
+    return json.dumps({"dx": sinirla(dx), "dy": sinirla(dy), "w": max(-20, min(20, w)), "b": b}).encode()
+
+
+class _UdpGonder(asyncio.DatagramProtocol):
+    pass
+
+
+_fare_tasima: asyncio.DatagramTransport | None = None
+
+
+@api_v1_router.post("/remote/fare")
+async def remote_fare(request: Request):
+    global _fare_tasima
+    try:
+        veri = await request.json()
+    except ValueError:
+        return _err("gövde JSON değil")
+    paket = fare_paketi(veri if isinstance(veri, dict) else {})
+    if isinstance(paket, str):
+        return _err(paket)
+    if _fare_tasima is None or _fare_tasima.is_closing():
+        _fare_tasima, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            _UdpGonder, remote_addr=_FARE_HEDEF)
+    _fare_tasima.sendto(paket)
+    return {**api_v1_global_message, "result": {"ok": True}}
