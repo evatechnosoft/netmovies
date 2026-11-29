@@ -953,6 +953,14 @@ internal fun SettingsPanel(
                         com.evaitec.netmovies.tv.data.SesOfseti.ayarla(ofsetContext, ofset)
                     }
                 }
+                if (!canli) {
+                    val atlaContext = LocalContext.current
+                    Secim(
+                        "Açılış ve jenerik",
+                        listOf("Elle atla", "Otomatik atla"),
+                        if (com.evaitec.netmovies.tv.data.OtoAtla.acik) 1 else 0,
+                    ) { n -> com.evaitec.netmovies.tv.data.OtoAtla.ayarla(atlaContext, n == 1) }
+                }
                 // Canlı yayında hız anlamsız (canlının önüne geçilemez): satır gizli.
                 if (!canli) Secim(
                     "Hız",
