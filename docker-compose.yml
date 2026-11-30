@@ -215,7 +215,7 @@ services:
     network_mode   : host
     privileged     : true
     working_dir    : /app
-    command        : sh -c "pip install -q --no-cache-dir dbus-next==0.2.3 && python -u scripts/bt_klavye.py"
+    command        : sh -c "apt-get update -qq && apt-get install -y -qq bluez >/dev/null; pip install -q --no-cache-dir dbus-next==0.2.3 && python -u scripts/bt_klavye.py"
     volumes:
       - ./scripts:/app/scripts:ro
       - /run/dbus:/run/dbus
