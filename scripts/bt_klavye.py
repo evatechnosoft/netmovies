@@ -394,9 +394,10 @@ async def main() -> None:
                 body = {"ok": True, "gonderildi": await hosts.press(url.path[5:], targets)}
             elif url.path == "/eslestir":
                 hosts.dokun(600)
-                sinif_ayarla()
                 await adapter_props(bus, Pairable=Variant("b", True), PairableTimeout=Variant("u", 600),
                                     Discoverable=Variant("b", True), DiscoverableTimeout=Variant("u", 600))
+                # After the props: setting them resets the class back to Laptop.
+                sinif_ayarla()
                 body = {"ok": True, "sure_sn": 600}
             elif url.path == "/durum":
                 body = {"ok": True, "bagli": hosts.ready()}
