@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Gemini Nano indirmesi yalnız Wi-Fi'de başlasın (data/yz/NanoNiyet) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Ağ imleci: başka uygulama öndeyken de ekranın üstüne imleç çizer. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- TV + telefon: dokunmatik ve leanback zorunlu değil -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -89,6 +93,16 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.NetMoviesTV.Saydam" />
+
+        <!-- Ağ imleci (telefon pad'i → TV ekranında imleç); Bluetooth gerektirmez. -->
+        <service
+            android:name=".ImlecService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Phone remote touchpad pointer drawn over other apps" />
+        </service>
 
         <!-- Widget poster destesinin adaptörü. -->
         <service

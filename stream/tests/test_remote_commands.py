@@ -104,5 +104,29 @@ class FarePaketiTest(unittest.TestCase):
         self.assertIn("/api/v1/remote/fare", _pin._KORUMALI_API)
 
 
+class ImlecTest(unittest.TestCase):
+    def test_moves_add_up_and_reset_on_take(self) -> None:
+        im = remote.Imlec()
+        im.ekle(dx=5, dy=-2)
+        im.ekle(dx=3)
+        self.assertEqual({"dx": 8, "dy": -2, "eylem": False}, im.al())
+        self.assertEqual({"dx": 0, "dy": 0, "eylem": False}, im.al())
+        self.assertFalse(im.olay.is_set())
+
+    def test_click_runs_once_at_next_reported_position(self) -> None:
+        im = remote.Imlec()
+        im.ekle(b=1)
+        im.ekle(b=0)                       # release is not a second click
+        self.assertTrue(im.al()["eylem"])
+        self.assertEqual([("tik", 0)], im.konumda())
+        self.assertEqual([], im.konumda())
+
+    def test_nothing_runs_without_a_click_from_the_remote(self) -> None:
+        im = remote.Imlec()
+        im.ekle(dx=4)
+        im.al()
+        self.assertEqual([], im.konumda())
+
+
 if __name__ == "__main__":
     unittest.main()

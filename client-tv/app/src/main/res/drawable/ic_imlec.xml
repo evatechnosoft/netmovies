@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ağ imleci: ucu sol üst köşede (0,0) — tıklama tam o noktaya yapılır. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF000000" android:strokeWidth="1.2"
+        android:pathData="M1,1 L1,19 L6,14.5 L9.5,22 L12.5,20.6 L9,13.3 L15.5,13.3 Z" />
+</vector>
