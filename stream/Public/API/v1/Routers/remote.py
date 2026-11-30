@@ -410,8 +410,92 @@ async def remote_fare(request: Request):
     paket = fare_paketi(veri if isinstance(veri, dict) else {})
     if isinstance(paket, str):
         return _err(paket)
+    if _FARE_YOLU != "bt":
+        imlec.ekle(**json.loads(paket))
+        return {**api_v1_global_message, "result": {"ok": True, "yol": "ag"}}
     if _fare_tasima is None or _fare_tasima.is_closing():
         _fare_tasima, _ = await asyncio.get_running_loop().create_datagram_endpoint(
             _UdpGonder, remote_addr=_FARE_HEDEF)
     _fare_tasima.sendto(paket)
-    return {**api_v1_global_message, "result": {"ok": True}}
+    return {**api_v1_global_message, "result": {"ok": True, "yol": "bt"}}
+
+
+# ----------------------------------------------------------------- ağ imleci
+# Varsayılan yol: Bluetooth yok. TV uygulaması ekranın üstüne kendi imlecini
+# çizer ve hareketi buradan uzun-yoklamayla alır; tıklama/kaydırma, TV'nin bir
+# sonraki yoklamada bildirdiği konumda ADB ile (atv köprüsü) yapılır. BT yolu
+# (FARE_YOLU=bt) kutunun BT hoparlörünün sesini kesiyordu (29 Kas).
+_FARE_YOLU = os.getenv("FARE_YOLU", "ag").strip().lower()
+
+
+class Imlec:
+    """Telefon hareketlerini TV yoklayana kadar biriktirir.
+
+    Tıklama TV'ye ulaşan harekete göre yapılmalı: eylem önce TV'ye "var" diye
+    bildirilir (bekleyen), TV hareketi uygulayıp yeni konumla yoklayınca orada
+    yürütülür. TV ucu kimliksiz olduğu için tıklama yalnız korumalı /remote/fare
+    bir eylem bıraktıysa olur; TV ucu yalnız konum verebilir."""
+
+    def __init__(self) -> None:
+        self.dx = self.dy = 0
+        self.eylem: list[tuple[str, int]] = []
+        self.bekleyen: list[tuple[str, int]] = []
+        self.olay = asyncio.Event()
+
+    def ekle(self, dx: int = 0, dy: int = 0, w: int = 0, b: int = 0) -> None:
+        self.dx += dx
+        self.dy += dy
+        if w:
+            self.eylem.append(("w", w))
+        if b == 1:
+            self.eylem.append(("tik", 0))
+        if self.dx or self.dy or self.eylem:
+            self.olay.set()
+
+    def al(self) -> dict:
+        sonuc = {"dx": self.dx, "dy": self.dy, "eylem": bool(self.eylem)}
+        self.bekleyen.extend(self.eylem)
+        self.dx = self.dy = 0
+        self.eylem = []
+        self.olay.clear()
+        return sonuc
+
+    def konumda(self) -> list[tuple[str, int]]:
+        hazir, self.bekleyen = self.bekleyen, []
+        return hazir
+
+
+imlec = Imlec()
+
+
+async def _konumda_yap(tur: str, deger: int, x: int, y: int) -> None:
+    yol = f"/dokun?x={x}&y={y}" if tur == "tik" else f"/kaydir?x={x}&y={y}&w={deger}"
+    try:
+        async with httpx.AsyncClient(timeout=_KOPRU_TIMEOUT) as istemci:
+            await istemci.get(_KOPRU_URL + yol)
+    except httpx.HTTPError:
+        pass  # box asleep / bridge down: a lost click is harmless
+
+
+@api_v1_router.get("/remote/imlec")
+async def remote_imlec(request: Request):
+    """Televizyon çağırır (uzun-yoklama): biriken imleç hareketi.
+    `x`,`y` TV'nin şimdiki imleç konumu (ekran pikseli); bekleyen tıklama orada yapılır."""
+    veri = request.state.veri or {}
+    try:
+        wait = min(max(float(veri.get("wait") or 0), 0), _MAX_WAIT)
+    except (TypeError, ValueError):
+        wait = 0
+    try:
+        x, y = int(veri.get("x")), int(veri.get("y"))
+    except (TypeError, ValueError):
+        x = y = -1
+    if 0 <= x <= 8000 and 0 <= y <= 8000:
+        for tur, deger in imlec.konumda():
+            asyncio.create_task(_konumda_yap(tur, deger, x, y))
+    if wait and not imlec.olay.is_set():
+        try:
+            await asyncio.wait_for(imlec.olay.wait(), timeout=wait)
+        except asyncio.TimeoutError:
+            pass
+    return {**api_v1_global_message, "result": imlec.al()}

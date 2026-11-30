@@ -13,6 +13,7 @@ Kullanım:
     python scripts/atv_power.py                 # köprüyü dinlemeye al (3311)
 
 Uçlar:  GET /saglik · GET /guc (kapatır) · GET /tus/<AD>  (ör. HOME, BACK, DPAD_UP)
+        GET /dokun?x=&y= · GET /kaydir?x=&y=&w=   (ağ imleci; ADB `input`)
 """
 
 from __future__ import annotations
@@ -22,8 +23,10 @@ import asyncio
 import json
 import os
 import socket
+import subprocess
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 from androidtvremote2 import AndroidTVRemote
 
@@ -39,6 +42,19 @@ def ayakta() -> bool:
         return True
     except OSError:
         return False
+
+
+def adb_girdi(*arg: str) -> None:
+    """`adb shell input ...` on the box. The remote protocol has no pointer, ADB does."""
+    hedef = f"{KUTU_IP}:5555"
+    subprocess.run(["adb", "connect", hedef], capture_output=True, timeout=8)
+    subprocess.run(["adb", "-s", hedef, "shell", "input", *arg], check=True, capture_output=True, timeout=8)
+
+
+def kaydirma(x: int, y: int, w: int) -> list[str]:
+    """Wheel steps -> one swipe; fingers up (w>0) moves the content up like a touchscreen."""
+    hedef_y = max(0, min(2160, y - 180 * max(-5, min(5, w))))
+    return ["swipe", str(x), str(y), str(x), str(hedef_y), "220"]
 
 
 def uzak() -> AndroidTVRemote:
@@ -137,7 +153,9 @@ def sunucu(kopru: Kopru) -> HTTPServer:
             self.wfile.write(ham)
 
         def do_GET(self) -> None:  # noqa: N802
-            yol = self.path.rstrip("/")
+            parca = urlsplit(self.path)
+            yol = parca.path.rstrip("/")
+            q = {k: v[0] for k, v in parse_qs(parca.query).items()}
             try:
                 if yol in ("/saglik", ""):
                     self._yanit(200, {"ok": True, **kopru.durum()})
@@ -147,6 +165,11 @@ def sunucu(kopru: Kopru) -> HTTPServer:
                     ad = yol.removeprefix("/tus/").upper()
                     kopru.tus(ad)
                     self._yanit(200, {"ok": True, "gonderildi": ad})
+                elif yol in ("/dokun", "/kaydir"):
+                    x, y = int(q["x"]), int(q["y"])
+                    adb_girdi(*(["tap", str(x), str(y)] if yol == "/dokun"
+                                else kaydirma(x, y, int(q.get("w", 1)))))
+                    self._yanit(200, {"ok": True})
                 else:
                     self._yanit(404, {"ok": False, "hata": "bilinmeyen uç"})
             except Exception as hata:            # kutu kapalı / ağ yok
@@ -155,7 +178,8 @@ def sunucu(kopru: Kopru) -> HTTPServer:
         def log_message(self, *_):               # konsolu kirletme
             return
 
-    return HTTPServer(("0.0.0.0", PORT), Islem)
+    # Threaded: an ADB tap takes ~0.5 s and must not stall /saglik or key presses.
+    return ThreadingHTTPServer(("0.0.0.0", PORT), Islem)
 
 
 def main() -> None:
@@ -170,4 +194,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    assert kaydirma(100, 500, 1) == ["swipe", "100", "500", "100", "320", "220"]
+    assert kaydirma(100, 100, 3)[4] == "0"
     main()

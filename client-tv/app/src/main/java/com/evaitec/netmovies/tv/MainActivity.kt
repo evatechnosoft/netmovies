@@ -383,6 +383,8 @@ class MainActivity : ComponentActivity() {
                         // kumanda için ikinci kez yazılmaz.
                         if (kip?.komutDinler == true) {
                             androidx.compose.runtime.LaunchedEffect(Unit) {
+                                // System-wide pointer for the phone touchpad (needs overlay permission).
+                                ImlecService.baslat(this@MainActivity)
                                 val ses = getSystemService(android.content.Context.AUDIO_SERVICE)
                                     as android.media.AudioManager
                                 while (true) {

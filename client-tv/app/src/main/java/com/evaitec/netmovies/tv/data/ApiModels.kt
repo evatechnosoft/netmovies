@@ -363,6 +363,15 @@ data class RemoteCommand(
 @Serializable
 data class RemoteCommandResponse(val result: RemoteCommand? = null)
 
+// /api/v1/remote/imlec — telefon pad'inden biriken imleç hareketi (ağ imleci).
+// `eylem`: tıklama/kaydırma bekliyor; sunucu onu TV'nin bir sonraki yoklamada
+// bildirdiği konumda yapar, TV yalnız hemen yeniden yoklar.
+@Serializable
+data class ImlecHareketi(val dx: Int = 0, val dy: Int = 0, val eylem: Boolean = false)
+
+@Serializable
+data class ImlecResponse(val result: ImlecHareketi? = null)
+
 // /api/v1/prefs — serbest anahtar/değer. TV yalnız kendi anahtarlarını okur;
 // kumandanın yazdıkları (rc_*) burada da görünür, TV onları yok sayar.
 @Serializable

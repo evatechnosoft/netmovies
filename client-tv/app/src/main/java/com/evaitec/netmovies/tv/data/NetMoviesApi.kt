@@ -192,6 +192,14 @@ interface NetMoviesApi {
     @GET("api/v1/remote/poll")
     suspend fun remotePoll(@Query("wait") wait: Int = 0): RemoteCommandResponse
 
+    // Ağ imleci: hareket gelene kadar bekler; x/y imlecin şimdiki yeri (tıklama orada olur).
+    @GET("api/v1/remote/imlec")
+    suspend fun remoteImlec(
+        @Query("wait") wait: Int,
+        @Query("x") x: Int,
+        @Query("y") y: Int,
+    ): ImlecResponse
+
     // Telefon/tablet bu uygulamadan gönderir; televizyon yoklayıp açar.
     @POST("api/v1/remote/play")
     suspend fun remotePlay(
