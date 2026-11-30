@@ -1,3 +1,11 @@
+# 30 Kas 18:20 — soundbar, Dolby demo, diyalog (0.10.5)
+- Grundig bar HDMI ARC'ta; LG: Dijital Ses Çıkışı → Düz Geçişli önerildi. Mi Box surround Otomatik, HDMI AC3/E-AC3 bildiriyor (okundu).
+- **0.10.5 yayında (PR #56):** Ses panelinde Diyalog (stereo PCM'de orta ×1,4, yan ×0,5). Cihazda denenmedi; Mi Box hâlâ 0.10.3.
+- **Dolby Demo:** `lists/demo.m3u` → M3U Listelerim "Dolby Demo" (8 öğe), dosyalar ZimaOS `data/demo/` (~2,2 GB), stream `/demo` (Range 206 doğrulandı). TV'de oynatılmadı.
+- VLC 3.7.1 armv7 Mi Box'a kuruldu (sha256 tuttu, APK `data/atv/apk/`).
+- Torrent ile film indirme reddedildi (telif). Prime için LG'nin kendi uygulaması önerildi.
+- **Dean'e soruldu, cevap bekleniyor:** TV boşken 0.10.5 ADB kurulumu + overlay izni; ardından Atmos kanal tanıtımını TV'de başlatma.
+
 # 30 Kas — ağ imleci (BT'siz fare) + BT kumanda
 > entegrasyon `fix/general-stability` (PR #49–#54 birleşti) · ZimaOS stream bu uçta · **0.10.4 yayında**, Mi Box'ta hâlâ **0.10.3** (ADB'de görünüyor: 192.168.0.55:5555 device).
 - **Ses kesintisi kök nedeni:** sürekli açık BT HID bağlantısı FS73 hoparlörle radyoyu paylaşıyordu. `btkumanda` artık yalnız kullanırken bağlı, 30 sn boşta koparır (PR #51). Dean: "Ses düzeldi".
