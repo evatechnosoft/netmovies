@@ -1,0 +1,18 @@
+#EXTM3U
+# Surround/Dolby test clips served by stream at /demo (files in data/demo on the server).
+#EXTINF:-1 group-title="Dolby Demo",Dolby Atmos - Kanal Tanıtımı (E-AC3 JOC)
+http://192.168.0.186:3310/demo/dolby-chid-voices-atmos-joc-720p.mp4
+#EXTINF:-1 group-title="Dolby Demo",Dolby Atmos - Müzik 1024 kbps (E-AC3 JOC)
+http://192.168.0.186:3310/demo/dolby-music-atmos-joc-1024k-720p.mp4
+#EXTINF:-1 group-title="Dolby Demo",Dolby Atmos - 5.1.4 Tanıtım (E-AC3)
+http://192.168.0.186:3310/demo/dolby-audio-id-514-ddp-720p.mp4
+#EXTINF:-1 group-title="Dolby Demo",Dolby Digital Plus 5.1 - Kanal Tanıtımı
+http://192.168.0.186:3310/demo/dolby-chid-voices-ddp51-720p.mp4
+#EXTINF:-1 group-title="Dolby Demo",Dolby Digital 5.1 - Kanal Tanıtımı (AC3)
+http://192.168.0.186:3310/demo/dolby-chid-voices-ac3-51-720p.mp4
+#EXTINF:-1 group-title="Dolby Demo",Big Buck Bunny (AC3 5.1)
+http://192.168.0.186:3310/demo/bbb-1080p-ac3-51.mp4
+#EXTINF:-1 group-title="Dolby Demo",Sintel (AC3 5.1)
+http://192.168.0.186:3310/demo/sintel-1080p-ac3-51.mkv
+#EXTINF:-1 group-title="Dolby Demo",Tears of Steel (AC3 5.1)
+http://192.168.0.186:3310/demo/tears-of-steel-1080p-ac3-51.mp4

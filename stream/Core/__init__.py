@@ -1,5 +1,6 @@
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
+import os
 from fastapi                 import FastAPI, Request, Response, HTTPException, Form, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -42,6 +43,8 @@ from Public.Proxy.Routers  import proxy_router
 
 kekik_FastAPI.include_router(home_router)
 kekik_FastAPI.mount("/static/home", StaticFiles(directory="Public/Home/Static"), name="static_home")
+# Surround test clips (lists/demo.m3u); FileResponse serves Range, so seeking works.
+kekik_FastAPI.mount("/demo", StaticFiles(directory=os.getenv("DEMO_DIR", "/data/demo"), check_dir=False), name="demo")
 
 kekik_FastAPI.include_router(api_v1_router)
 kekik_FastAPI.include_router(proxy_router)

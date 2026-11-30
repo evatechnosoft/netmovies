@@ -7,6 +7,7 @@ import android.media.AudioManager
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 
 /**
@@ -62,14 +63,18 @@ object SesOfseti {
 
     fun renderersFactory(context: Context): DefaultRenderersFactory {
         hazirla(context)
+        Diyalog.yukle(context)
         return object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink? {
-                val asil = super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)
-                    ?: return null
+                // Same as the default sink plus the dialog processor (float output off: it works on 16-bit PCM).
+                val asil = DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(Diyalog.Islemci()))
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .build()
                 return object : ForwardingAudioSink(asil) {
                     override fun getCurrentPositionUs(sourceEnded: Boolean): Long =
                         uygula(super.getCurrentPositionUs(sourceEnded), ms, bluetooth)

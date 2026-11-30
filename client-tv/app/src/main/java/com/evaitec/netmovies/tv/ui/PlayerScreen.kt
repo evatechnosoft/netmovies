@@ -953,6 +953,13 @@ internal fun SettingsPanel(
                         com.evaitec.netmovies.tv.data.SesOfseti.ayarla(ofsetContext, ofset)
                     }
                 }
+                // Stereo kaynakta konuşmayı öne alır; Dolby bara olduğu gibi gider, orada etkisiz.
+                val diyalogContext = LocalContext.current
+                Secim(
+                    "Diyalog",
+                    listOf("Normal", "Konuşma öne"),
+                    if (com.evaitec.netmovies.tv.data.Diyalog.acik) 1 else 0,
+                ) { n -> com.evaitec.netmovies.tv.data.Diyalog.ayarla(diyalogContext, n == 1) }
                 if (!canli) {
                     val atlaContext = LocalContext.current
                     Secim(
