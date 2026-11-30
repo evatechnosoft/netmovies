@@ -55,6 +55,8 @@ object Diyalog {
             else AudioProcessor.AudioFormat.NOT_SET
 
         override fun queueInput(girdi: ByteBuffer) {
+            // Empty input is the shared EMPTY_BUFFER, same object as our initial output: put(self) throws.
+            if (!girdi.hasRemaining()) return
             val cikti = replaceOutputBuffer(girdi.remaining()).order(ByteOrder.nativeOrder())
             val kaynak = girdi.order(ByteOrder.nativeOrder())
             if (!acik) {
