@@ -120,5 +120,41 @@ class LoadItemRescueTest(unittest.TestCase):
         self.assertIsNone(asyncio.run(router._kurtar("Lioness", "DiziPal", "serie", {})))
 
 
+class AyniYapimTest(unittest.TestCase):
+    """30 Kas: "Örümcek Adam Yepyeni Bir Gün" filmi DDizi'den "Bir Başkadır"
+    dizisiyle kurtarıldı ("bir" kelimesi tuttu); film bölüm listesiyle açıldı."""
+
+    BASLIK = "Örümcek Adam Yepyeni Bir Gün - Spider Man: Brand New Day"
+
+    def test_tek_ortak_kelime_ayni_yapim_degil(self) -> None:
+        self.assertFalse(router._ayni_yapim(self.BASLIK, "Bir Başkadır"))
+
+    def test_turkce_ad_yeter(self) -> None:
+        self.assertTrue(router._ayni_yapim(self.BASLIK, "Örümcek-Adam: Yepyeni Bir Gün"))
+
+    def test_orijinal_ad_yeter(self) -> None:
+        self.assertTrue(router._ayni_yapim(self.BASLIK, "Spider-Man: Brand New Day"))
+
+    def test_noktali_kisaltma_ayni_yapim(self) -> None:
+        self.assertTrue(router._ayni_yapim("Abi", "A.B.İ."))
+
+    def test_film_kurtarmasi_dizi_dondurmez(self) -> None:
+        async def sahte(endpoint, params=None, timeout=None, client_headers=None):
+            if endpoint == "/get_plugin_names":
+                return ["Olu", "Dizici"]
+            if endpoint == "/search":
+                return [{"title": "Başka Dizi", "url": quote_plus("https://d/x")}] if params["plugin"] == "Dizici" else []
+            if endpoint == "/load_item":
+                return {"title": "Başka Dizi", "url": "x", "episodes": [{"season": 1, "episode": 1}] * 2}
+            return None
+
+        gercek = router.fuck_dmca
+        router.fuck_dmca = sahte
+        try:
+            self.assertIsNone(asyncio.run(router._kurtar("Başka Dizi", "Olu", "movie", {})))
+        finally:
+            router.fuck_dmca = gercek
+
+
 if __name__ == "__main__":
     unittest.main()
