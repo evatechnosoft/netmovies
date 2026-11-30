@@ -280,11 +280,16 @@ internal fun videoSource(
 ): androidx.media3.exoplayer.source.MediaSource {
     val policy = SunucuGecisPolitikasi()
     val item = ExoMediaItem.fromUri(url)
-    val plain = Uri.decode(url).lowercase()
-    return if (".mp4" in plain && ".m3u8" !in plain)
+    return if (progresifMi(Uri.decode(url)))
         androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory)
             .setLoadErrorHandlingPolicy(policy).createMediaSource(item)
     else HlsMediaSource.Factory(factory).setLoadErrorHandlingPolicy(policy).createMediaSource(item)
+}
+
+/** Single-file video (MP4/MKV/WebM) vs HLS; .mkv used to fall to HLS → MANIFEST_MALFORMED (Sintel, 30 Kas). */
+internal fun progresifMi(decodedUrl: String): Boolean {
+    val plain = decodedUrl.lowercase()
+    return ".m3u8" !in plain && listOf(".mp4", ".mkv", ".webm").any { it in plain }
 }
 
 internal fun guessSubtitleMime(url: String): String {
