@@ -1,3 +1,27 @@
+# 30 Kas — ağ imleci (BT'siz fare) + BT kumanda
+> entegrasyon `fix/general-stability` (PR #49–#54 birleşti) · ZimaOS stream bu uçta · **0.10.4 yayında**, Mi Box'ta hâlâ **0.10.3** (ADB'de görünüyor: 192.168.0.55:5555 device).
+- **Ses kesintisi kök nedeni:** sürekli açık BT HID bağlantısı FS73 hoparlörle radyoyu paylaşıyordu. `btkumanda` artık yalnız kullanırken bağlı, 30 sn boşta koparır (PR #51). Dean: "Ses düzeldi".
+- **Ağ imleci (PR #54):** telefon pedi → `POST /remote/fare` (pin korumalı) → TV `ImlecService` (overlay) `/remote/imlec` uzun yoklama; tık/kaydırma sunucu tarafında atv köprüsü `input tap/swipe` ile. `FARE_YOLU=bt` ile eski BT yoluna dönülür.
+- **Bu dalda:** `bt_klavye.py` /eslestir'de sınıf, adaptör ayarlarından SONRA ayarlanıyor (önce yapılınca Laptop'a dönüyordu).
+- **Sonraki:** 0.10.4'ü Mi Box'a kur (TV boştayken; `remote/state` 0) → `adb shell appops set com.evaitec.netmovies.tv SYSTEM_ALERT_WINDOW allow` (Dean onayladı) → NetMovies'i bir kez aç → pedle imleç/tık/kaydırma dene. Sonra saat faresi; widget 0.10.3 düzeni telefonda doğrulanmadı.
+
+# 29 Kas 13:15 eki
+- **0.10.0 yayında (PR #44, 536de15):** arama ekranında "🎤 Sesli" (RecognizerIntent tr-TR; tanıma yoksa "Ses tanıma yok"). Cihazda denenmedi. Kumandanın asistan tuşu uygulamaya gelmediği için düğme.
+- **Mi Box 12:14'ten beri ağda yok:** LG 65 (`media_player.lg_webos_tv_65a6500uswf`, kaynak "Xiaomi") kapanınca uyudu. HA `automation.lg_tv_ac_wake_on_lan` + `turn_on` 200 döndü ama LG 60 sn kapalı kaldı (LG ağ bekleme ayarı şüpheli, doğrulanmadı). Dean evde 2 LG olduğunu, kendisininkinin "evatv" olduğunu söyledi — hangi HA varlığı olduğu belirsiz.
+- Masaüstüne `NetMovies Kumanda.url` (→ `http://192.168.0.186:3310/rc`) kondu. 192.168.0.163 tablet (SM-T813) EvaiDrive açık, dokunulmadı.
+- **Sonraki:** Mi Box ağa dönünce `adb connect` (adres değişebilir, LAN'da 5555 tara) → 0.10.0 kurulu mu, sesli arama tanıma var mı.
+
+# Handoff: 29 Kas 12:10 — 0.9.99 yayında, yarım adım yok
+> entegrasyon `fix/general-stability` uç 14ed42d (PR #42, #43) · ZimaOS checkout + stream bu uçta (12:05 recreate) · `app_update` → v0.9.99-poc. Çalışma kopyası `feature/uyku-otoatla`, temiz. Ayrıntılı geçmiş: `.claude/handoffs/netmovies.md`.
+
+- **Hedef (Dean "başla bitir onaylısın"):** tv-urun önerilerinden 1 ("Hâlâ izliyor musun?") + 2 (otomatik atla) + arama hızı.
+- **Doğrulandı:** client-tv compile + unit test exit 0 (`HalaIzliyorTest`); stream testleri OK; 0.9.99 yayınlandı (imza 7328a32d); stream ayakta, tünel 303.
+- **Doğrulanmadı:** 0.9.99 cihazda hiç görülmedi (kart görünümü, SAĞ/diğer tuş davranışı, otomatik atlama).
+- **Arama:** PR #42 (TMDB paralel) ve 1f11752 (zengin bekleme 12→3, sinema 6→4 sn) ölçülebilir kazanç vermedi; soğuk 4–8 sn. Asıl maliyet sağlayıcıların ilk yanıtı + boş dönen sağlayıcıda varyantların sıralı denenmesi + YouTube 2,2 sn. Sağlayıcılar sıcakken 2,5 sn. Siteleri yormamak için daha ileri gidilmedi — bu yolu tekrar deneme.
+- **Karar:** TV'yi kapatma (güç köprüsü) uyku özelliğine bağlanmadı; durdurma kaldığı yeri koruyor.
+- **Sırada (Dean'e önerildi):** TV'de sesli arama; soundbar gelince Dolby/PCM çıkış gösterimi + kapatma anahtarı; 25/50 Hz eşleme.
+- **Tek sonraki adım:** Dean 0.9.99'u kullanınca `curl -s 192.168.0.186:3310/api/v1/client_log | grep -E "hâlâ izliyor|otomatik atla"` ile davranışı doğrula.
+
 # Handoff: 23 Kas — seat devri (seat 1 → 3), kod değişikliği yok
 > Repo temiz, tüm iş push'lu ve fix/general-stability'de (d7c5183 docs PR dahil). ZimaOS f44d4ef, netmovies engine/stream/warp healthy (23 Kas kontrol). Eski seat tmp'de repoya alınacak iş yok (bu oturum doğrudan repoda çalıştı).
 > Açık: Dean 0.9.96'yı TV'de denesin (filmde geçiş hâlâ var mı); smoke örneği yayınlanmamış filmi atlamalı; Dexter ses kayması ölçülmedi.
