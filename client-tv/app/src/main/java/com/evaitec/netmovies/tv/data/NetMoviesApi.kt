@@ -37,6 +37,8 @@ interface NetMoviesApi {
         // Real episode/season number: providers' lists start at different episodes.
         @Query("episode_no") episodeNo: Int? = null,
         @Query("season_no") seasonNo: Int? = null,
+        // "1" = external player: server proxies every source (VLC can't send headers).
+        @Query("harici") harici: String? = null,
     ): ResolveResponse
 
     @GET("api/v1/load_links")

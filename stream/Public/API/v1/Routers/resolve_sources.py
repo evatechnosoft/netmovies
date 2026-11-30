@@ -106,6 +106,8 @@ async def _youtube_kaynaklari(params: dict, istemci_basliklari: dict) -> list:
 @api_v1_router.get("/resolve_sources")
 async def resolve_sources(request: Request):
     params = dict(request.state.veri or {})
+    # External player (VLC) can't send Referer/headers: every source goes through our proxy.
+    harici = str(params.pop("harici", "")) == "1"
 
     # Hazır kayıt varsa ilk kaynak odur; hızlı modda motora hiç gidilmez —
     # internet yokken de anında oynar (Kayıtlar, Libs/kayit.py).
@@ -195,7 +197,7 @@ async def resolve_sources(request: Request):
         # `/proxy/video?url=…/proxy/video?url=…` ve 403. Kopya üzerinde çalışılır.
         result   = {**result}
         base_url = str(request.base_url).rstrip("/")
-        result["sources"] = route_through_proxy(decorate(result.get("sources") or []), base_url)
+        result["sources"] = route_through_proxy(decorate(result.get("sources") or []), base_url, hepsi=harici)
         # Zincirin yan ürünü: bu içerikte hangi diller var. Katalog yanıtı bunu
         # poster rozetine çevirir — kart çizilirken zincir koşturulamaz.
         lang_memo.kaydet(

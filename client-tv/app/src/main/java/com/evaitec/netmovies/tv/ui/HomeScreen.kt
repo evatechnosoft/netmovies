@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.OndemandVideo
 import com.evaitec.netmovies.tv.data.DEVAM_DIZI
 import com.evaitec.netmovies.tv.data.DEVAM_FILM
 import com.evaitec.netmovies.tv.data.KisiselDuzen
@@ -934,8 +935,11 @@ private val LISTE_SIRASI = listOf(
     // YouTube "ilgilenmiyorum" deseni: başlık raflarda/Yeni Çıkanlar'da görünmez;
     // geri açmak tekrar basmak ya da Ayarlar → Rafları düzenle.
     LISTE_GOSTERME,
+    // Alternatif oynatıcı (Dean, 30 Kas): seçili bölüm ya da film VLC'de açılır.
+    LISTE_VLC,
 )
-private val LISTE_ETIKET = listOf("İzlenecek", "Takip", "Favori", "Devamı insin ⏺", "Devam Et'ten çıkar", "Raflarda gösterme")
+private val LISTE_ETIKET = listOf("İzlenecek", "Takip", "Favori", "Devamı insin ⏺", "Devam Et'ten çıkar", "Raflarda gösterme", "VLC'de oynat")
+private const val LISTE_VLC = "vlc"
 private const val LISTE_DEVAMDAN_CIKAR = "devamdan_cikar"
 private const val LISTE_GOSTERME = "gosterme"
 
@@ -1009,6 +1013,7 @@ private fun PosterMenu(
     val benzerState = rememberLazyListState()
     val ozetState = rememberScrollState()
     val kapsam = rememberCoroutineScope()
+    val menuContext = androidx.compose.ui.platform.LocalContext.current
 
     var takvim by remember(item.url) { mutableStateOf<com.evaitec.netmovies.tv.data.ShowSchedule?>(null) }
     LaunchedEffect(mod, bolumler.size) {
@@ -1075,6 +1080,10 @@ private fun PosterMenu(
             LISTE_GOSTERME -> {
                 KisiselDuzen.baslikGizleGoster(item.title)
                 kayitDurum = if (KisiselDuzen.gizliMi(item)) "Raflarda gösterilmeyecek" else "Raflarda yeniden görünür"
+            }
+            LISTE_VLC -> {
+                kayitDurum = "VLC için kaynak aranıyor…"
+                kapsam.launch { kayitDurum = com.evaitec.netmovies.tv.data.HariciOynatici.oynat(menuContext, item, secilenBolum) }
             }
             Library.LISTE_IZLENECEK -> library.toggleListe(item, Library.LISTE_IZLENECEK)
             Library.LISTE_TAKIP     -> library.toggleListe(item, Library.LISTE_TAKIP)
@@ -1294,10 +1303,11 @@ private fun PosterMenu(
                                 Icons.Filled.FiberManualRecord,
                                 Icons.Filled.History,
                                 Icons.Filled.VisibilityOff,
+                                Icons.Filled.OndemandVideo,
                             )
                             val listede = listOf(
                                 library.inIzlenecek(item), library.inTakip(item), library.isFavorite(item), library.inKayitTakip(item),
-                                library.devamKaydi(item) != null, KisiselDuzen.gizliMi(item),
+                                library.devamKaydi(item) != null, KisiselDuzen.gizliMi(item), false,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ikonlar.forEachIndexed { i, ikon ->
