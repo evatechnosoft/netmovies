@@ -1,6 +1,7 @@
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
 import asyncio
+import re
 
 from urllib.parse import unquote_plus
 
@@ -53,6 +54,24 @@ def _kullanilabilir(result, tip: str = "", plugin: str = "") -> bool:
         return False
     # Film sayfası: bölüm listesi yok ama oynatılacak bir adres var.
     return bool(result.get("url")) and not result.get("is_series")
+
+
+def _ayni_yapim(baslik: str, aday: str) -> bool:
+    """Kurtarma bir kimlik kararıdır, arama süzgeci değil: `_alakali` tek ortak kelimeyle
+    ("bir") geçiyordu, "Örümcek Adam Yepyeni Bir Gün" filmi "Bir Başkadır" dizisiyle
+    açıldı (30 Kas). Başlığın bir adının (Türkçe ya da orijinal) TÜM kelimeleri adayda olmalı."""
+    from .search_all import _sade  # geç içe aktarma: döngüsel import'u önler
+
+    def kelimeler(metin: str) -> list[str]:
+        return re.findall(r"[a-z0-9]+", _sade(metin))
+
+    adaydaki = kelimeler(aday)
+    for ad in (baslik, *re.split(r"\s[-–—|]\s", baslik)):
+        hedef = kelimeler(ad)
+        # Noktalı kısaltma: site "Abi", kanal "A.B.İ." yazıyor.
+        if hedef and (set(hedef) <= set(adaydaki) or "".join(hedef) == "".join(adaydaki)):
+            return True
+    return False
 
 
 async def _kurtar(baslik: str, dislanan: str, tip: str, client_headers: dict):
@@ -117,7 +136,10 @@ async def _kurtar(baslik: str, dislanan: str, tip: str, client_headers: dict):
                 continue
             # Açılan detayın ADI da tutmalı: aynı kanalın "Yemek" listesi (179 video)
             # arama sonucunda "LioNess" adıyla geliyordu.
-            if isinstance(detay, dict) and detay.get("title") and not _alakali([{**detay, "plugin": ad}], baslik):
+            if isinstance(detay, dict) and detay.get("title") and not _ayni_yapim(baslik, str(detay["title"])):
+                continue
+            # Film kaydı dizi detayıyla kurtarılmaz: film bölüm listesiyle açılıyordu.
+            if tip == "movie" and (detay or {}).get("episodes"):
                 continue
             if _kullanilabilir(detay, tip):
                 konsol.log(f"[green]load_item kurtarıldı:[/] {baslik} · {dislanan} -> {ad}")
