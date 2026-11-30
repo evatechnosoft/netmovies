@@ -16,3 +16,9 @@ http://192.168.0.186:3310/demo/bbb-1080p-ac3-51.mp4
 http://192.168.0.186:3310/demo/sintel-1080p-ac3-51.mp4
 #EXTINF:-1 group-title="Dolby Demo",Tears of Steel (AC3 5.1)
 http://192.168.0.186:3310/demo/tears-of-steel-1080p-ac3-51.mp4
+#EXTINF:-1 group-title="Dolby Demo",Hoparlör Testi - Frekans Taraması 20 Hz→20 kHz (sesi kıs)
+http://192.168.0.186:3310/demo/test-sweep-20hz-20khz.mp4
+#EXTINF:-1 group-title="Dolby Demo",Hoparlör Testi - Subwoofer 20→150 Hz
+http://192.168.0.186:3310/demo/test-sub-20-150hz.mp4
+#EXTINF:-1 group-title="Dolby Demo",Hoparlör Testi - Pembe Gürültü Sol / Sağ / İkisi
+http://192.168.0.186:3310/demo/test-pink-sol-sag.mp4
