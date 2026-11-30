@@ -16,6 +16,7 @@ import ipaddress
 import json
 import os
 import socket
+import subprocess
 import time
 from urllib.parse import parse_qs, urlsplit
 
@@ -28,6 +29,7 @@ ADAPTER = "/org/bluez/hci0"
 NAME = "NetMovies Kumanda"
 PORT = 3312
 UDP_PORT = 3313
+SINIF = "0x002540"   # peripheral, keyboard + pointing
 # Host the pointer goes to when nothing is connected yet (Mi Box BT address).
 HEDEF = os.getenv("BT_HEDEF", "24:18:C6:B8:2C:C8").upper()
 PSM_CTRL, PSM_INTR = 0x11, 0x13
@@ -302,6 +304,15 @@ async def listen(psm: int, hosts: Hosts) -> None:
         loop.create_task(hosts.watch(addr[0], conn))
 
 
+def sinif_ayarla() -> None:
+    """Keyboard class; without it the box lists us as a laptop and won't offer HID.
+    bluetoothd resets it on every start (main.conf Class / ExecStartPost did not stick)."""
+    try:
+        subprocess.run(["hciconfig", "hci0", "class", SINIF], check=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as hata:
+        print("sinif ayarlanamadi", hata, flush=True)
+
+
 async def adapter_props(bus: MessageBus, **props: Variant) -> None:
     obj = bus.get_proxy_object(BLUEZ, ADAPTER, await bus.introspect(BLUEZ, ADAPTER))
     p = obj.get_interface("org.freedesktop.DBus.Properties")
@@ -323,6 +334,7 @@ async def main() -> None:
     await am.call_register_agent(agent.path, "NoInputNoOutput")
     await am.call_request_default_agent(agent.path)
     await adapter_props(bus, Powered=Variant("b", True), Alias=Variant("s", NAME))
+    sinif_ayarla()
 
     hosts = Hosts()
     for psm in (PSM_CTRL, PSM_INTR):
@@ -382,6 +394,7 @@ async def main() -> None:
                 body = {"ok": True, "gonderildi": await hosts.press(url.path[5:], targets)}
             elif url.path == "/eslestir":
                 hosts.dokun(600)
+                sinif_ayarla()
                 await adapter_props(bus, Pairable=Variant("b", True), PairableTimeout=Variant("u", 600),
                                     Discoverable=Variant("b", True), DiscoverableTimeout=Variant("u", 600))
                 body = {"ok": True, "sure_sn": 600}
