@@ -13,6 +13,23 @@ class FareHesapTest {
         assertEquals(1.6f * 3f / 3f, FareHesap.kat(600f, 0f, 16, 3f), 1e-4f)
     }
 
+    @Test fun `edge band detects both sides and the middle`() {
+        assertEquals(-1, FareHesap.kenar(10f, 400, 50f))
+        assertEquals(0, FareHesap.kenar(200f, 400, 50f))
+        assertEquals(1, FareHesap.kenar(380f, 400, 50f))
+        assertEquals(1, FareHesap.kenar(450f, 400, 50f))   // finger slid past the pad
+    }
+
+    @Test fun `edge glide starts slow, speeds up while held, then caps`() {
+        val ilk = FareHesap.kenarAdim(0)
+        val orta = FareHesap.kenarAdim(600)
+        assertEquals(10, ilk)
+        assert(orta in (ilk + 1) until 60)
+        assertEquals(60, FareHesap.kenarAdim(1200))
+        assertEquals(60, FareHesap.kenarAdim(60_000))
+        assertEquals(10, FareHesap.kenarAdim(-5))
+    }
+
     @Test fun `zero time does not divide by zero`() {
         assertEquals(1.6f * 3f / 2f, FareHesap.kat(50f, 50f, 0, 2f), 1e-4f)
     }
