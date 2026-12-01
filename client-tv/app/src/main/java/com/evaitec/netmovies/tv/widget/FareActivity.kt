@@ -51,10 +51,18 @@ class FareActivity : Activity() {
             addView(dugme("↩ Geri") { RemoteWidget.komutYolla(applicationContext, """{"type":"key","key":"BACK"}""") })
             addView(dugme("⌂ Ana ekran") { RemoteWidget.komutYolla(applicationContext, """{"type":"key","key":"HOME"}""") })
         }
+        // Cursor style on the TV (prefs `imlec_stil`); applied on the next move.
+        val stiller = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for ((ad, yazi) in STILLER) addView(dugme(yazi) {
+                RemoteWidget.postla(applicationContext, "/api/v1/prefs", """{"imlec_stil":"$ad"}""")
+            })
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = kose("#0F0D1C", 18)
             setPadding(dp(10), dp(10), dp(10), dp(6))
+            addView(stiller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
             addView(pad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(alt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)))
         })
@@ -166,7 +174,8 @@ class FareActivity : Activity() {
         private const val DOKUN_PX = 10
         private const val DOKUN_MS = 300L
         private const val TEKER_PX = 36f
-        private const val PANEL_DP = 260
+        private const val PANEL_DP = 294
+        private val STILLER = listOf("ok" to "➤ Küçük ok", "ok_buyuk" to "➤ Büyük ok", "nokta" to "● Nokta", "halka" to "◯ Halka")
     }
 }
 

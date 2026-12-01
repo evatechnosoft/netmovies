@@ -367,7 +367,7 @@ data class RemoteCommandResponse(val result: RemoteCommand? = null)
 // `eylem`: tıklama/kaydırma bekliyor; sunucu onu TV'nin bir sonraki yoklamada
 // bildirdiği konumda yapar, TV yalnız hemen yeniden yoklar.
 @Serializable
-data class ImlecHareketi(val dx: Int = 0, val dy: Int = 0, val eylem: Boolean = false)
+data class ImlecHareketi(val dx: Int = 0, val dy: Int = 0, val eylem: Boolean = false, val stil: String = "")
 
 @Serializable
 data class ImlecResponse(val result: ImlecHareketi? = null)

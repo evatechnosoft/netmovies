@@ -14,6 +14,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.util.DisplayMetrics
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -48,8 +49,14 @@ class ImlecService : Service() {
     private var yukseklik = 1080
     @Volatile private var x = 960
     @Volatile private var y = 540
+    // Drawn position glides toward (x, y) each frame: batched long-poll moves no longer jump.
+    private var cizX = 960f
+    private var cizY = 540f
+    private var kareBekliyor = false
+    private var stil = ImlecHesap.stil("")
     private var calisiyor = false
     private val gizle = Runnable { gorunum?.visibility = View.GONE }
+    private val kare = Choreographer.FrameCallback { kareCiz() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -86,6 +93,8 @@ class ImlecService : Service() {
         }
         x = genislik / 2
         y = yukseklik / 2
+        cizX = x.toFloat()
+        cizY = y.toFloat()
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -101,7 +110,7 @@ class ImlecService : Service() {
             y = this@ImlecService.y
         }
         val v = ImageView(this).apply {
-            setImageResource(R.drawable.ic_imlec)
+            setImageResource(stil.resim)
             visibility = View.GONE
         }
         wm.addView(v, p)
@@ -117,6 +126,8 @@ class ImlecService : Service() {
                 continue
             }
             val h = yanit.getOrNull()?.result ?: continue
+            val yeniStil = ImlecHesap.stil(h.stil)
+            if (yeniStil != stil) ana.post { stilUygula(yeniStil) }
             if (h.dx != 0 || h.dy != 0) {
                 x = (x + h.dx).coerceIn(0, genislik - 1)
                 y = (y + h.dy).coerceIn(0, yukseklik - 1)
@@ -126,15 +137,46 @@ class ImlecService : Service() {
         }
     }
 
+    private fun stilUygula(yeni: ImlecHesap.Stil) {
+        stil = yeni
+        gorunum?.setImageResource(yeni.resim)
+        yerlestir()
+    }
+
     private fun tasi() {
         val v = gorunum ?: return
-        val p = yerlesim ?: return
-        p.x = x
-        p.y = y
-        v.visibility = View.VISIBLE
-        runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(v, p) }
+        if (v.visibility != View.VISIBLE) {
+            // Hidden cursor reappears where it is, without sliding across the screen.
+            cizX = x.toFloat(); cizY = y.toFloat()
+            v.visibility = View.VISIBLE
+        }
+        if (!kareBekliyor) {
+            kareBekliyor = true
+            Choreographer.getInstance().postFrameCallback(kare)
+        }
         ana.removeCallbacks(gizle)
         ana.postDelayed(gizle, GIZLE_MS)
+    }
+
+    private fun kareCiz() {
+        kareBekliyor = false
+        cizX = ImlecHesap.yaklas(cizX, x.toFloat())
+        cizY = ImlecHesap.yaklas(cizY, y.toFloat())
+        yerlestir()
+        if (cizX != x.toFloat() || cizY != y.toFloat()) {
+            kareBekliyor = true
+            Choreographer.getInstance().postFrameCallback(kare)
+        }
+    }
+
+    private fun yerlestir() {
+        val v = gorunum ?: return
+        val p = yerlesim ?: return
+        // Centered styles: the click point (x, y) is the middle of the image.
+        val kaydir = if (stil.merkez) v.drawable?.intrinsicWidth?.div(2) ?: 0 else 0
+        p.x = cizX.toInt() - kaydir
+        p.y = cizY.toInt() - kaydir
+        runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(v, p) }
     }
 
     private fun bildirim(): Notification {
@@ -156,5 +198,23 @@ class ImlecService : Service() {
             if (!Settings.canDrawOverlays(context)) return
             runCatching { context.startForegroundService(Intent(context, ImlecService::class.java)) }
         }
+    }
+}
+
+/** Cursor styles chosen from the phone pad (prefs `imlec_stil`) and the glide step. */
+object ImlecHesap {
+    data class Stil(val resim: Int, val merkez: Boolean)
+
+    fun stil(ad: String?): Stil = when (ad) {
+        "ok_buyuk" -> Stil(R.drawable.ic_imlec, merkez = false)
+        "nokta" -> Stil(R.drawable.ic_imlec_nokta, merkez = true)
+        "halka" -> Stil(R.drawable.ic_imlec_halka, merkez = true)
+        else -> Stil(R.drawable.ic_imlec_kucuk, merkez = false)
+    }
+
+    /** One frame toward [hedef]: covers 45 % of the gap (~100 ms at 60 fps), snaps when sub-pixel. */
+    fun yaklas(simdi: Float, hedef: Float): Float {
+        val fark = hedef - simdi
+        return if (kotlin.math.abs(fark) < 0.6f) hedef else simdi + fark * 0.45f
     }
 }

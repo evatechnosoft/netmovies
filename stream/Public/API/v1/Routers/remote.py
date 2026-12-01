@@ -498,4 +498,6 @@ async def remote_imlec(request: Request):
             await asyncio.wait_for(imlec.olay.wait(), timeout=wait)
         except asyncio.TimeoutError:
             pass
-    return {**api_v1_global_message, "result": imlec.al()}
+    from .prefs import _oku as _prefs_oku  # geç içe aktarma: döngüsel import'u önler
+    # Cursor style is picked on the phone pad; the TV learns it with each move.
+    return {**api_v1_global_message, "result": {**imlec.al(), "stil": str(_prefs_oku().get("imlec_stil") or "")}}
