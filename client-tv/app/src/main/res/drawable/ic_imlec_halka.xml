@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Halka: tıklama noktası MERKEZ; ortası boş, görüntüyü kapatmaz. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp" android:height="26dp" android:viewportWidth="26" android:viewportHeight="26">
+    <path android:strokeColor="#99000000" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M13,2.5 A10.5,10.5 0 1,1 12.99,2.5 Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:fillColor="#00000000"
+        android:pathData="M13,2.5 A10.5,10.5 0 1,1 12.99,2.5 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF000000" android:strokeWidth="0.8"
+        android:pathData="M13,11.2 A1.8,1.8 0 1,1 12.99,11.2 Z" />
+</vector>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nokta: tıklama noktası MERKEZ. Dış halka mavi parıltı. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp" android:viewportWidth="22" android:viewportHeight="22">
+    <path android:fillColor="#664FC3F7" android:pathData="M11,0 A11,11 0 1,1 10.99,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF000000" android:strokeWidth="1.6"
+        android:pathData="M11,5 A6,6 0 1,1 10.99,5 Z" />
+</vector>
