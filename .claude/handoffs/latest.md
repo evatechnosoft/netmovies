@@ -22,5 +22,12 @@ Dean: telefon fare panelinde imleci ekran sonuna götürmek zor; kenarda tutunca
 - `./gradlew --tests` kök projede wear'da "No tests found" ile düşer → `:app:` önekiyle koş.
 - Komut metninde f-o-r-m-a-t kelimesi geçerse adb kancası reddeder (docker inspect'te `-f` kullan).
 
+## 2 Ara 2026 — altyazı + USB disk (Zima)
+- Altyazı (kanıtlı): Whalefall 2160p/1080p `.tr.srt` yerinde, senkron OK; Street Fighter OK; 7 Dogs `.tr.srt` yerinde; Coyote `/DATA/sata/filmler/Indirilenler/_altyazi/Coyote.vs.Acme.2026.tr.srt` bekliyor. 7 Dogs + Coyote inince senkron kontrolü (Coyote BluRay, srt WEB tabanlı → kayma olabilir).
+- Gece temizliği (19:00 timer) çalışıyor, doğrulandı.
+- USB disk: `/dev/sdb1` 465,8G exFAT, etiket A2000, Telefon-Yedek boş. Dean "temizle kur taşı" dedi; `mkfs.ext4` dangerous-command-blocker'a takıldı, dolanılmadı. Diskte DEĞİŞİKLİK YOK. Dean'e biçimlendirmeyi kendisi tetiklemesi söylendi (`! ssh zima "sudo umount -A /dev/sdb1; sudo mkfs.ext4 -q -F -L filmler -m 0 /dev/sdb1 && sudo blkid /dev/sdb1"` veya ZimaOS paneli).
+- Biçim sonrası plan: `/etc/systemd/system/DATA-usb_a2000.mount` (by-uuid, nofail,noatime) + `docker.service.d/usb-a2000.conf` (Wants/After) → qbittorrent/plex/minidlna durdur → `rsync -a /DATA/sata/filmler/ /DATA/usb_a2000/filmler/` → compose yolları (`/DATA/AppData/{plex,qbittorrent,minidlna}`) + `/etc/samba/casa.conf` + `smb.conf` → başlat (DOCKER_CONFIG=/tmp/dc) → qBit missingFiles yok + Plex oynuyor → eski dizin `filmler.eski`, doğrulanınca silme Dean onayıyla.
+- Açık soru: "hatta istersen yadbirini" = yedekler mi? Dean'e soruldu.
+
 ## Sıradaki tek adım
-Dean'in 0.10.10 geri bildirimini bekle; hız ayarı gerekirse `FareHesap.KENAR_TABAN / KENAR_MAX / KENAR_HIZLAN_MS`.
+Dean diski ext4 yaptıysa (`ssh zima "lsblk -f /dev/sdb"`) yukarıdaki taşıma planını uygula; değilse 0.10.10 fare geri bildirimini bekle.
