@@ -45,5 +45,6 @@ from . import (
     giris,
     izle,
     admin,
-    tmdb
+    tmdb,
+    indirilenler
 )

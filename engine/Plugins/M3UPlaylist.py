@@ -20,6 +20,7 @@ from KekikStream.Core import (
     SearchResult,
     MovieInfo,
     ExtractResult,
+    Subtitle,
 )
 
 _YOUTUBE_ADRESI = re.compile(r"(?:youtube\.com|youtu\.be)/", re.I)
@@ -165,6 +166,8 @@ def _parse_m3u(content: str) -> list[dict]:
                 "group":  _normalize_group(attrs.get("group-title"), title or attrs.get("tvg-name", "")),
                 "poster": attrs.get("tvg-logo", ""),
                 "tvg_id": attrs.get("tvg-id", ""),
+                # Our own extension (lists/indirilenler.m3u): sidecar subtitle URL.
+                "subtitle": attrs.get("tvg-subtitle", ""),
             }
             headers = {}
 
@@ -192,6 +195,7 @@ def _parse_m3u(content: str) -> list[dict]:
                 "group":      meta["group"],
                 "poster":     meta["poster"],
                 "tvg_id":     meta["tvg_id"],
+                "subtitle":   meta["subtitle"],
                 "stream_url": line,
                 "headers":    dict(headers),
             })
@@ -374,5 +378,6 @@ class M3UPlaylist(PluginBase):
                 referer       = headers.get("Referer"),
                 user_agent    = headers.get("User-Agent"),
                 extra_headers = {k: v for k, v in headers.items() if k not in ("Referer", "User-Agent")},
+                subtitles     = [Subtitle(name="Türkçe", url=item["subtitle"])] if item and item["subtitle"] else [],
             )
         ]

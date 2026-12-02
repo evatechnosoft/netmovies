@@ -85,7 +85,12 @@ async def lifespan(app: FastAPI):
     from Public.API.v1.Libs import kayit
     kayit.baslat()
 
+    from Public.Home.Routers import indirilenler
+    indirilen_gorevi = asyncio.create_task(indirilenler.dongu())
+
     yield
+
+    indirilen_gorevi.cancel()
 
     # Shutdown
     isitici.cancel()

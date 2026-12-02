@@ -76,6 +76,8 @@ KAYNAK-UYARI.txt
 
 # Yonetim panelinden yazilan kanal listesi (makineye ozel)
 lists/ozel.m3u
+# stream writes it from the downloads folders (Public/Home/Routers/indirilenler.py)
+lists/indirilenler.m3u
 # ev YZ gecidi sirlari (master key, db parolasi)
 infra/yz/.env
 .sunucu
