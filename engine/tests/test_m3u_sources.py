@@ -152,9 +152,13 @@ class AltyaziOzniteligi(unittest.TestCase):
         self.addCleanup(os.unlink, fh.name)
         eklenti = _yukle(fh.name)
 
-        linkler = asyncio.run(eklenti.load_links("http://ev/yerel/a.mkv"))
-        self.assertEqual([(s.name, s.url) for s in linkler[0].subtitles], [("Türkçe", "http://ev/yerel/a.tr.srt")])
-        self.assertEqual(asyncio.run(eklenti.load_links("http://ev/yerel/b.mkv"))[0].subtitles, [])
+        # load_links re-reads M3U_SOURCES (_tazele); keep it pointed at the temp list.
+        with mock.patch.dict(os.environ, {"M3U_SOURCES": fh.name}):
+            linkler = asyncio.run(eklenti.load_links("http://ev/yerel/a.mkv"))
+            altyazisiz = asyncio.run(eklenti.load_links("http://ev/yerel/b.mkv"))
+        # KekikStream may append online (OpenSubtitles) tracks by title; ours must come first.
+        self.assertEqual((linkler[0].subtitles[0].name, linkler[0].subtitles[0].url), ("Türkçe", "http://ev/yerel/a.tr.srt"))
+        self.assertNotIn("Türkçe", [s.name for s in altyazisiz[0].subtitles])
         self.assertEqual({it["group"] for it in eklenti._items}, {"İndirilenler"})
 
 
