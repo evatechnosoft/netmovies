@@ -14,6 +14,8 @@ YAZILIYOR_SN     = 120
 
 _KLASOR = re.compile(r"^(?P<ad>.+?)\s*\((?P<yil>\d{4})\)")
 _KALITE = re.compile(r"\[(\d{3,4}p)\]", re.I)
+# KekikStream's clean_title strips "(2026)" and "2160p"/"4K" from card titles; these labels survive.
+_KALITE_ADI = {"2160p": "UHD", "1080p": "FHD", "720p": "HD"}
 
 
 def tara(kokler: dict[str, str], simdi: float) -> list[dict]:
@@ -52,7 +54,7 @@ def tara(kokler: dict[str, str], simdi: float) -> list[dict]:
             kalite = _KALITE.search(klasor.name)
             baslik = f"{ad} ({yil})" if yil else ad
             if kalite:
-                baslik += f" · {kalite[1].lower()}"
+                baslik += f" · {_KALITE_ADI.get(kalite[1].lower(), kalite[1])}"
 
             altyazi = f"{video.name.rsplit('.', 1)[0]}.tr.srt"
             ogeler.append({

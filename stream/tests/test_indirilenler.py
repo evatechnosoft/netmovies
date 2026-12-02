@@ -32,7 +32,8 @@ class Tarama(unittest.TestCase):
 
     def test_tara_ve_m3u(self):
         ogeler = indirilenler.tara({"sata": str(self.kok)}, time.time())
-        self.assertEqual(sorted(o["baslik"] for o in ogeler), ["Allen (2026) · 2160p", "Whalefall (2026) · 2160p"])
+        # "2160p" would be stripped by KekikStream clean_title; the label must survive it.
+        self.assertEqual(sorted(o["baslik"] for o in ogeler), ["Allen (2026) · UHD", "Whalefall (2026) · UHD"])
 
         whale = next(o for o in ogeler if o["ad"] == "Whalefall")
         self.assertTrue(whale["video"].endswith("/Whalefall.2026.2160p.mkv"))   # sample skipped despite size
@@ -41,7 +42,7 @@ class Tarama(unittest.TestCase):
 
         metin = indirilenler.m3u_metni(ogeler, "http://ev:3310", {"Whalefall": "https://img/w.jpg"})
         self.assertIn('group-title="İndirilenler" tvg-logo="https://img/w.jpg" tvg-subtitle="http://ev:3310/yerel/sata/Whalefall%20%282026%29', metin)
-        self.assertIn(",Whalefall (2026) · 2160p\nhttp://ev:3310/yerel/sata/Whalefall%20%282026%29%20%5B2160p%5D", metin)
+        self.assertIn(",Whalefall (2026) · UHD\nhttp://ev:3310/yerel/sata/Whalefall%20%282026%29%20%5B2160p%5D", metin)
         self.assertEqual(metin.count("tvg-subtitle"), 1)
 
     def test_olmayan_kok_bos(self):
