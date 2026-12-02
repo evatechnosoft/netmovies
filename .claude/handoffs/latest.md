@@ -1,3 +1,23 @@
+# 2 Ara 2026 akşam — Zima medya: USB, Jellyfin, altyazı bekçisi, İndirilenler rafı
+
+**Amaç:** indirilen filmler TV'de (LG + Mi Box) tek yerden, Türkçe altyazıyla açılsın.
+
+## Durum (doğrulandı)
+- USB disk `/DATA/usb_a2000` (exFAT, `DATA-usb_a2000.mount`); yeni indirmeler `/usb/Indirilenler` (qBit save_path + autorun setLocation + bekçi yedeği). Autorun yeni eklemede henüz görülmedi.
+- Jellyfin http://192.168.0.186:8196 (şifre Bitwarden "Jellyfin (ZimaOS)"); Plex demo kütüphaneleri taşındı (silinmedi).
+- Altyazı bekçisi `altyazi-bekci.timer` (10 dk) → `/DATA/AppData/altyazi/` (kaynak `~/.ai/scripts/altyazi/altyazi_bekci.py`, `--test`). yifysubtitles: TR varsa o, yoksa EN→TR (LiteLLM gemini). 8 filmde `.tr.srt` var; Coyote elle +10,5 sn kaydırıldı.
+- PR #66 (`feature/indirilenler-rafi`): Mi Box İndirilenler rafı, deploy edildi, testler yeşil. Birleşmedi.
+- Soundbar DSB 5000: LG çıkış Otomatik → "DOLBY AUDIO". Kılavuz `~/.ai/work/soundbar/`.
+
+## Sıradaki tek adım
+LG DLNA düz liste — Dean izlemeyi bitirince (önce `ssh zima "sudo ss -tnp | grep :8201"` .162 yok mu bak): tek klasörde symlink "Ad (Yıl) 2160p.mkv" + aynı adlı `.srt` (→ `.tr.srt`), minidlna tek dizin + `MINIDLNA_WIDE_LINKS=yes`; üreteç bekçiye eklenir, yalnız tamamlanan torrentler.
+
+## Sonra
+LG `/tv`'ye İndirilenler satırı (mkv webOS'ta denenmedi) · CLAUDE.md `DOCKER_CONFIG=/tmp/dc-dean` · SDH notlarını süzme (öneri) · Whalefall 720p silme (Dean onayı).
+
+## Tekrarlama
+USB'yi ext4'e çevirme hook'la engelli (exFAT kalır) · izlerken minidlna/stream'e dokunma · torrent arama/ekleme Dean'in işi.
+
 # 30 Kas 18:20 — soundbar, Dolby demo, diyalog (0.10.5)
 - Grundig bar HDMI ARC'ta; LG: Dijital Ses Çıkışı → Düz Geçişli önerildi. Mi Box surround Otomatik, HDMI AC3/E-AC3 bildiriyor (okundu).
 - **0.10.5 yayında (PR #56):** Ses panelinde Diyalog (stereo PCM'de orta ×1,4, yan ×0,5). Cihazda denenmedi; Mi Box hâlâ 0.10.3.
