@@ -12,6 +12,7 @@
 ## 3 Ara sabah eki
 - Açılışta tünel ~2 dk sonra 530/1033 verdi (konteyner "Up"); Mi Box tünelde kaldı + motor başlarken 502 → "kaynak yok". Düzeltme: `docker-bekcisi.sh`'e dış health denetimi (530/000 → `docker restart netmovies-tunnel`), yedek `.bak-20261203`; tünel durdurularak denendi, 530→200. Mi Box restart sonrası 1 dk'da yerele döndü (.55).
 - Samba'daki 13 filmin hepsi AAC (5.1 / 1 stereo) + HEVC/H.264 → Mi Box çözer; bar PCM görür. Dean'e önerildi, cevap bekleniyor: (1) bekçi her filme AC3 5.1 iz eklesin (önce tek film, barda "DOLBY AUDIO" denemesi), (2) LG DLNA düz liste; ayrıca açılışta oynatma tekrar denemesi (yeni APK), PR #66 birleştirme.
+- Öğleden sonra: romantik "şömine + piyano" ambiyans videosu (EAC3 5.1) yapıldı, Dean reddetti ("kalite kötü, yemek müziği; sadece filmlerim kalsın") → dosya, klasör, önbellek silindi. **Kütüphaneye film dışı içerik ekleme.** Whalefall 1080p/720p torrent+dosya silindi, yalnız 2160p (+`.tr.srt`) kaldı; Plex yeniden tarandı (11 film). Şebnem Ferah LG'de HA `webostv/command` + `youtube.leanback.v4` ile açıldı (Mi Box kapalıydı). Cevapsız: "Timing standard" hangi cihazdaydı.
 
 ## Sıradaki tek adım
 Dean'in seçimini bekle (öneri: AC3 tek film denemesi + DLNA düz liste). LG DLNA düz liste — Dean izlemeyi bitirince (önce `ssh zima "sudo ss -tnp | grep :8201"` .162 yok mu bak): tek klasörde symlink "Ad (Yıl) 2160p.mkv" + aynı adlı `.srt` (→ `.tr.srt`), minidlna tek dizin + `MINIDLNA_WIDE_LINKS=yes`; üreteç bekçiye eklenir, yalnız tamamlanan torrentler.
