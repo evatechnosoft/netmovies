@@ -9,8 +9,12 @@
 - PR #66 (`feature/indirilenler-rafi`): Mi Box İndirilenler rafı, deploy edildi, testler yeşil. Birleşmedi.
 - Soundbar DSB 5000: LG çıkış Otomatik → "DOLBY AUDIO". Kılavuz `~/.ai/work/soundbar/`.
 
+## 3 Ara sabah eki
+- Açılışta tünel ~2 dk sonra 530/1033 verdi (konteyner "Up"); Mi Box tünelde kaldı + motor başlarken 502 → "kaynak yok". Düzeltme: `docker-bekcisi.sh`'e dış health denetimi (530/000 → `docker restart netmovies-tunnel`), yedek `.bak-20261203`; tünel durdurularak denendi, 530→200. Mi Box restart sonrası 1 dk'da yerele döndü (.55).
+- Samba'daki 13 filmin hepsi AAC (5.1 / 1 stereo) + HEVC/H.264 → Mi Box çözer; bar PCM görür. Dean'e önerildi, cevap bekleniyor: (1) bekçi her filme AC3 5.1 iz eklesin (önce tek film, barda "DOLBY AUDIO" denemesi), (2) LG DLNA düz liste; ayrıca açılışta oynatma tekrar denemesi (yeni APK), PR #66 birleştirme.
+
 ## Sıradaki tek adım
-LG DLNA düz liste — Dean izlemeyi bitirince (önce `ssh zima "sudo ss -tnp | grep :8201"` .162 yok mu bak): tek klasörde symlink "Ad (Yıl) 2160p.mkv" + aynı adlı `.srt` (→ `.tr.srt`), minidlna tek dizin + `MINIDLNA_WIDE_LINKS=yes`; üreteç bekçiye eklenir, yalnız tamamlanan torrentler.
+Dean'in seçimini bekle (öneri: AC3 tek film denemesi + DLNA düz liste). LG DLNA düz liste — Dean izlemeyi bitirince (önce `ssh zima "sudo ss -tnp | grep :8201"` .162 yok mu bak): tek klasörde symlink "Ad (Yıl) 2160p.mkv" + aynı adlı `.srt` (→ `.tr.srt`), minidlna tek dizin + `MINIDLNA_WIDE_LINKS=yes`; üreteç bekçiye eklenir, yalnız tamamlanan torrentler.
 
 ## Sonra
 LG `/tv`'ye İndirilenler satırı (mkv webOS'ta denenmedi) · CLAUDE.md `DOCKER_CONFIG=/tmp/dc-dean` · SDH notlarını süzme (öneri) · Whalefall 720p silme (Dean onayı).
