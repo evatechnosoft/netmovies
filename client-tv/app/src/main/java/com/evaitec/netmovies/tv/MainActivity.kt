@@ -270,6 +270,7 @@ class MainActivity : ComponentActivity() {
                         // Sayfa açıkken telefondan yazılan metin: sayfadaki kutuya gider, aramaya değil.
                         var webMetni by remember { mutableStateOf<com.evaitec.netmovies.tv.ui.WebMetni?>(null) }
                         var showFollowing by remember { mutableStateOf(false) }
+                        var showYerel by remember { mutableStateOf(false) }
                         var showAgenda by remember { mutableStateOf(false) }
                         // Gözat'a ajandadan mı girildi: GERİ oraya dönsün, arama
                         // sonucu tek eşleşmeyse dizi doğrudan açılsın.
@@ -368,7 +369,7 @@ class MainActivity : ComponentActivity() {
                         val anaSayfa = {
                             selected = null; showBrowse = false; showAdmin = false; webAdresi = null
                             showFollowing = false; showChannels = false; showKeyMap = false; showAgenda = false
-                            showTemizle = false
+                            showTemizle = false; showYerel = false
                             showSearch = false; showRemote = false
                         }
 
@@ -441,6 +442,11 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         "web" -> if (cmd.url.startsWith("http")) webAdresi = cmd.url
+
+                                        // Ev betiğinden kısa not ("film hazır"); oynatmayı bölmez.
+                                        "notice" -> if (cmd.text.isNotBlank()) android.widget.Toast.makeText(
+                                            this@MainActivity, cmd.text, android.widget.Toast.LENGTH_LONG,
+                                        ).show()
 
                                         "nav" -> when (cmd.screen) {
                                             "home" -> anaSayfa()
@@ -570,6 +576,11 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onCanli = { kanal -> showAgenda = false; selected = kanal },
                                 )
+                            showYerel ->
+                                com.evaitec.netmovies.tv.ui.YerelScreen(
+                                    onSelect = pick,
+                                    onBack = { showYerel = false },
+                                )
                             showFollowing ->
                                 com.evaitec.netmovies.tv.ui.FollowingScreen(
                                     onSelect = pick,
@@ -618,6 +629,7 @@ class MainActivity : ComponentActivity() {
                                         onOpenVault = { browseVaultMode = true; browseState.results = null; showBrowse = true },
                                         onOpenAdmin = { showAdmin = true },
                                         onOpenFollowing = { showFollowing = true },
+                                        onOpenYerel = { showYerel = true },
                                         onOpenAgenda = { showAgenda = true },
                                         onOpenChannels = { showChannels = true },
                                         library = library,

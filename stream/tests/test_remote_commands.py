@@ -71,6 +71,11 @@ class RemoteCommandTest(unittest.TestCase):
         self.assertIsInstance(remote.build_command({"type": "web", "url": "javascript:alert(1)"}), str)
         self.assertIsInstance(remote.build_command({"type": "web", "url": "file:///etc/passwd"}), str)
 
+    def test_notice_text_bounds(self):
+        self.assertEqual(remote.build_command({"type": "notice", "text": " Film hazır "}), {"type": "notice", "text": "Film hazır"})
+        self.assertIsInstance(remote.build_command({"type": "notice", "text": ""}), str)
+        self.assertIsInstance(remote.build_command({"type": "notice", "text": "x" * 201}), str)
+
 
 class SistemTusuTest(unittest.TestCase):
     """NetMovies önde değilse tuş kuyruğa değil köprüye gider."""

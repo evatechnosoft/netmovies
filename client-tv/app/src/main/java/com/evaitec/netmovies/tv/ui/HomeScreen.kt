@@ -160,6 +160,7 @@ fun HomeScreen(
     onOpenAgenda: () -> Unit,
     onOpenChannels: () -> Unit,
     library: Library,
+    onOpenYerel: () -> Unit = {},
     onOpenRemote: () -> Unit = {},
     onOpenTemizle: () -> Unit = {},
     vm: HomeViewModel = viewModel(),
@@ -173,14 +174,14 @@ fun HomeScreen(
             if (library.favorites.isEmpty() && library.watched.isEmpty()) {
                 ErrorWithRetry(s.message, onRetry = vm::tekrarDene)
             } else {
-                CategoryRows(position, emptyList(), library, onSelect, onSelectEpisode, onExit, onOpenBrowse, onOpenSearch, onOpenKeyMap, onOpenVault, onOpenAdmin, onOpenFollowing, onOpenAgenda, onOpenChannels, onOpenRemote, onOpenTemizle)
+                CategoryRows(position, emptyList(), library, onSelect, onSelectEpisode, onExit, onOpenBrowse, onOpenSearch, onOpenKeyMap, onOpenVault, onOpenAdmin, onOpenFollowing, onOpenAgenda, onOpenChannels, onOpenRemote, onOpenTemizle, onOpenYerel)
             }
         }
         is HomeState.Ready   -> {
             if (s.items.isEmpty() && library.favorites.isEmpty() && library.watched.isEmpty()) {
                 ErrorWithRetry("İçerik yok", onRetry = vm::tekrarDene)
             } else {
-                CategoryRows(position, s.items, library, onSelect, onSelectEpisode, onExit, onOpenBrowse, onOpenSearch, onOpenKeyMap, onOpenVault, onOpenAdmin, onOpenFollowing, onOpenAgenda, onOpenChannels, onOpenRemote, onOpenTemizle)
+                CategoryRows(position, s.items, library, onSelect, onSelectEpisode, onExit, onOpenBrowse, onOpenSearch, onOpenKeyMap, onOpenVault, onOpenAdmin, onOpenFollowing, onOpenAgenda, onOpenChannels, onOpenRemote, onOpenTemizle, onOpenYerel)
             }
         }
     }
@@ -208,6 +209,7 @@ private fun CategoryRows(
     onOpenChannels: () -> Unit,
     onOpenRemote: () -> Unit = {},
     onOpenTemizle: () -> Unit = {},
+    onOpenYerel: () -> Unit = {},
 ) {
     // Kategoriye göre grupla (web ana sayfadaki yatay raylar gibi). Sıra korunur.
     // Tek-iki posterlik raflar elenir: M3U grup adları ("Business", "Animation;Kids")
@@ -363,6 +365,7 @@ private fun CategoryRows(
                     onOpenChannels = onOpenChannels,
                     onOpenAgenda = onOpenAgenda,
                     onOpenFollowing = onOpenFollowing,
+                    onOpenYerel = onOpenYerel,
                     onOpenSettings = { showSettingsMenu = true },
                 )
             }
@@ -611,6 +614,7 @@ private fun TopBar(
     onOpenChannels: () -> Unit,
     onOpenAgenda: () -> Unit,
     onOpenFollowing: () -> Unit,
+    onOpenYerel: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     // Telefonda yedi öğe tek satıra sığmıyordu; son düğmeler ekran dışına taşıyordu.
@@ -672,6 +676,7 @@ private fun TopBar(
         TvTopBarButton("▦", onClick = onOpenBrowse, compact = true, modifier = ad("Kaynaklar"))
         TvTopBarButton("🗓", onClick = onOpenAgenda, compact = true, modifier = ad("Ajanda"))
         TvTopBarButton("★", onClick = onOpenFollowing, compact = true, modifier = ad("Listem"))
+        TvTopBarButton("💾", onClick = onOpenYerel, compact = true, modifier = ad("Yerel"))
         if (telefon) {
             val baglam = androidx.compose.ui.platform.LocalContext.current
             TvTopBarButton("🖱️", onClick = {

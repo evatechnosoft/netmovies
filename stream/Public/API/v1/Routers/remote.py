@@ -126,6 +126,13 @@ def build_command(veri: dict) -> dict | str:
             return "url http(s) olmali"
         return {"type": "web", "url": adres}
 
+    if tur == "notice":
+        # Ev betikleri (altyazı bekçisi: "film hazır") TV'nin köşesinde kısa not gösterir.
+        metin = str(veri.get("text") or "").strip()
+        if not metin or len(metin) > 200:
+            return "text 1-200 karakter olmali"
+        return {"type": "notice", "text": metin}
+
     return f"gecersiz type: {tur}"
 
 
