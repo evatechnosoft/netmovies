@@ -1,3 +1,34 @@
+# 2 Ara 2026 akşam — Zima medya: USB, Jellyfin, altyazı bekçisi, İndirilenler rafı
+
+**Amaç:** indirilen filmler TV'de (LG + Mi Box) tek yerden, Türkçe altyazıyla açılsın.
+
+## Durum (doğrulandı)
+- USB disk `/DATA/usb_a2000` (exFAT, `DATA-usb_a2000.mount`); yeni indirmeler `/usb/Indirilenler` (qBit save_path + autorun setLocation + bekçi yedeği). Autorun yeni eklemede henüz görülmedi.
+- Jellyfin http://192.168.0.186:8196 (şifre Bitwarden "Jellyfin (ZimaOS)"); Plex demo kütüphaneleri taşındı (silinmedi).
+- Altyazı bekçisi `altyazi-bekci.timer` (10 dk) → `/DATA/AppData/altyazi/` (kaynak `~/.ai/scripts/altyazi/altyazi_bekci.py`, `--test`). yifysubtitles: TR varsa o, yoksa EN→TR (LiteLLM gemini). 8 filmde `.tr.srt` var; Coyote elle +10,5 sn kaydırıldı.
+- PR #66 (`feature/indirilenler-rafi`): Mi Box İndirilenler rafı, deploy edildi, testler yeşil. Birleşmedi.
+- Soundbar DSB 5000: LG çıkış Otomatik → "DOLBY AUDIO". Kılavuz `~/.ai/work/soundbar/`.
+
+## 3 Ara sabah eki
+- Açılışta tünel ~2 dk sonra 530/1033 verdi (konteyner "Up"); Mi Box tünelde kaldı + motor başlarken 502 → "kaynak yok". Düzeltme: `docker-bekcisi.sh`'e dış health denetimi (530/000 → `docker restart netmovies-tunnel`), yedek `.bak-20261203`; tünel durdurularak denendi, 530→200. Mi Box restart sonrası 1 dk'da yerele döndü (.55).
+- Samba'daki 13 filmin hepsi AAC (5.1 / 1 stereo) + HEVC/H.264 → Mi Box çözer; bar PCM görür. Dean'e önerildi, cevap bekleniyor: (1) bekçi her filme AC3 5.1 iz eklesin (önce tek film, barda "DOLBY AUDIO" denemesi), (2) LG DLNA düz liste; ayrıca açılışta oynatma tekrar denemesi (yeni APK), PR #66 birleştirme.
+- Öğleden sonra: romantik "şömine + piyano" ambiyans videosu (EAC3 5.1) yapıldı, Dean reddetti ("kalite kötü, yemek müziği; sadece filmlerim kalsın") → dosya, klasör, önbellek silindi. **Kütüphaneye film dışı içerik ekleme.** Whalefall 1080p/720p torrent+dosya silindi, yalnız 2160p (+`.tr.srt`) kaldı; Plex yeniden tarandı (11 film). Şebnem Ferah LG'de HA `webostv/command` + `youtube.leanback.v4` ile açıldı (Mi Box kapalıydı). Cevapsız: "Timing standard" hangi cihazdaydı.
+- 14:25 "Mi Box açmıyor": kutu ~11:26'dan beri ağda yok (remote/status last_poll 1796290344, .55 ARP FAILED; ADB açık .50/.163 rastgele MAC = telefon). LG HDMI 2→1 geçişi (CEC) uyandırmadı. Dean'e fiziksel kontrol (ışık / prizi çek-tak) + akıllı priz önerildi; cevap bekleniyor. Kuyrukta 1 eski YouTube komutu duruyor (temizlenmedi).
+- ~16:40 Mi Box geri geldi (.55 MAC 24:18:c6:b8:05:b8, tv_online, The Night Agent S2B2 oynuyor, pending 0) — büyük olasılıkla Dean prizden çek-tak yaptı.
+- "HA bağlanmıyor": HA ayakta (lokal + ha.evaitec.com 200, LG kontrolü çalışıyor). Erişilemez: Tuya prizleri (akilli_priz, salon_tv_power, laptop, odam, nebula, teledunya_power), IR RF hub, night light, lamb — yerel+bulut ikisi de 08:17'den beri düşük → cihazlar ağdan düşmüş (bir kısmı misafir ağında). Dean'e soruldu: modemde misafir Wi-Fi'a bakayım mı — cevap bekleniyor.
+- `~/.ai/vg.env` satır 99 tırnaksız değer → `source` edince parça transkripte düştü; Dean'e tırnaklama + şifre değişimi önerildi. vg.env'i `source` ederken `2>/dev/null` yetmiyor dikkat.
+- ~20:10 Dean isteğiyle Savage Mountain (belgesel) + Fall 2 torrent+dosya silindi (9 film kaldı). Plex'te altyazı hep kapalı geliyordu: kök neden plex.tv profil `autoSelectSubtitle=0` → PUT `/api/v2/user/profile` ile `2` + `defaultSubtitleLanguage=tr` (doğrulandı). `altyazi_bekci.py`'ye `sub_plan`/`embed` eklendi (yedek `.bak-20261203`, `--test` ok): tamamlanmış torrentte mkv remux → Türkçe default ilk iz (gömülü tur varsa o, yoksa bizim srt) + tek İngilizce, diğer diller atılır; dış srt `.tr.srt.yedek`, durumda `gomulu`. 9 filmin hepsi ffprobe'da `1,tur 0,eng`; Plex Odyssey'de tur selected=True. Seed'ler artık hash tutmaz (stoppedUP, sorun değil). Mi Box Kodi/Nova/Jellyfin'de denenmedi.
+- 4 Ara 09:05 açılış kontrolü: Zima up 57 dk, lokal+tünel health 200, Mi Box online, tüm medya konteynerleri Up, bekçiler success. Tuya prizleri/IR hub/lambalar hâlâ unavailable (yeniden başlatma düzeltmedi → cihaz/ağ tarafı). Dean'e misafir Wi-Fi kontrolü soruldu, cevap bekleniyor.
+
+## Sıradaki tek adım
+Dean'in seçimini bekle (öneri: AC3 tek film denemesi + DLNA düz liste). LG DLNA düz liste — Dean izlemeyi bitirince (önce `ssh zima "sudo ss -tnp | grep :8201"` .162 yok mu bak): tek klasörde symlink "Ad (Yıl) 2160p.mkv" + aynı adlı `.srt` (→ `.tr.srt`), minidlna tek dizin + `MINIDLNA_WIDE_LINKS=yes`; üreteç bekçiye eklenir, yalnız tamamlanan torrentler.
+
+## Sonra
+LG `/tv`'ye İndirilenler satırı (mkv webOS'ta denenmedi) · CLAUDE.md `DOCKER_CONFIG=/tmp/dc-dean` · SDH notlarını süzme (öneri) · Whalefall 720p silme (Dean onayı).
+
+## Tekrarlama
+USB'yi ext4'e çevirme hook'la engelli (exFAT kalır) · izlerken minidlna/stream'e dokunma · torrent arama/ekleme Dean'in işi.
+
 # 30 Kas 18:20 — soundbar, Dolby demo, diyalog (0.10.5)
 - Grundig bar HDMI ARC'ta; LG: Dijital Ses Çıkışı → Düz Geçişli önerildi. Mi Box surround Otomatik, HDMI AC3/E-AC3 bildiriyor (okundu).
 - **0.10.5 yayında (PR #56):** Ses panelinde Diyalog (stereo PCM'de orta ×1,4, yan ×0,5). Cihazda denenmedi; Mi Box hâlâ 0.10.3.

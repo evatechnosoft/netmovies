@@ -45,6 +45,9 @@ kekik_FastAPI.include_router(home_router)
 kekik_FastAPI.mount("/static/home", StaticFiles(directory="Public/Home/Static"), name="static_home")
 # Surround test clips (lists/demo.m3u); FileResponse serves Range, so seeking works.
 kekik_FastAPI.mount("/demo", StaticFiles(directory=os.getenv("DEMO_DIR", "/data/demo"), check_dir=False), name="demo")
+# Downloaded movies (lists/indirilenler.m3u, Public/Home/Routers/indirilenler.py); read-only mounts.
+kekik_FastAPI.mount("/yerel/sata", StaticFiles(directory="/yerel/sata", check_dir=False), name="yerel_sata")
+kekik_FastAPI.mount("/yerel/usb", StaticFiles(directory="/yerel/usb", check_dir=False), name="yerel_usb")
 
 kekik_FastAPI.include_router(api_v1_router)
 kekik_FastAPI.include_router(proxy_router)

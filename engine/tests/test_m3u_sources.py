@@ -133,5 +133,34 @@ class GrupEslemesi(unittest.TestCase):
         self.assertEqual(_normalize_group("General", "KANAL 58 (720p) [Not 24/7]"), "Bölgesel")
 
 
+class AltyaziOzniteligi(unittest.TestCase):
+    """`tvg-subtitle` (lists/indirilenler.m3u) load_links'te Türkçe altyazı olarak döner."""
+
+    def test_altyazi_linke_eklenir(self):
+        import asyncio
+        import tempfile
+
+        metin = (
+            '#EXTM3U\n'
+            '#EXTINF:-1 group-title="İndirilenler" tvg-logo="" tvg-subtitle="http://ev/yerel/a.tr.srt",Film (2026)\n'
+            'http://ev/yerel/a.mkv\n'
+            '#EXTINF:-1 group-title="İndirilenler",Altyazısız\n'
+            'http://ev/yerel/b.mkv\n'
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".m3u", delete=False, encoding="utf-8") as fh:
+            fh.write(metin)
+        self.addCleanup(os.unlink, fh.name)
+        eklenti = _yukle(fh.name)
+
+        # load_links re-reads M3U_SOURCES (_tazele); keep it pointed at the temp list.
+        with mock.patch.dict(os.environ, {"M3U_SOURCES": fh.name}):
+            linkler = asyncio.run(eklenti.load_links("http://ev/yerel/a.mkv"))
+            altyazisiz = asyncio.run(eklenti.load_links("http://ev/yerel/b.mkv"))
+        # KekikStream may append online (OpenSubtitles) tracks by title; ours must come first.
+        self.assertEqual((linkler[0].subtitles[0].name, linkler[0].subtitles[0].url), ("Türkçe", "http://ev/yerel/a.tr.srt"))
+        self.assertNotIn("Türkçe", [s.name for s in altyazisiz[0].subtitles])
+        self.assertEqual({it["group"] for it in eklenti._items}, {"İndirilenler"})
+
+
 if __name__ == "__main__":
     unittest.main()

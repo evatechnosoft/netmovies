@@ -364,6 +364,15 @@
 
   function katalogKartlari(y) { return ((y.result || {}).items) || []; }
 
+  // Yerel: ev sunucusuna indirilen filmler (M3U eklentisinin "İndirilenler" grubu,
+  // Routers/indirilenler.py). Mi Box'taki 💾 Yerel ekranıyla aynı kaynak.
+  var YEREL_YOL = "/api/v1/get_main_page?plugin=M3UPlaylist&page=1&encoded_url=" +
+    encodeURIComponent("m3u://group/İndirilenler") +
+    "&encoded_category=" + encodeURIComponent("İndirilenler");
+  function yerelKartlari(y) {
+    return (y.result || []).map(function (h) { h.plugin = "M3UPlaylist"; return h; });
+  }
+
   // Favori kaydı Devam Et ile aynı şekli taşır; tür kayıtta yazılı olduğu için
   // rafın genel türü yerine satırın kendi türü kullanılır.
   function favoriKartlari(y) {
@@ -386,6 +395,7 @@
     durum("Yükleniyor…");
     return (COCUK ? api("/api/v1/cocuk").then(cocukRaflari, function () { return []; }) : Promise.all([
       rafGetir("Devam Et",      "movie", "/api/v1/continue_watching?limit=20",        devamKartlari),
+      rafGetir("💾 Yerel",       "movie", YEREL_YOL,                                    yerelKartlari),
       rafGetir("Favorilerim",   "movie", "/api/v1/favorites",                          favoriKartlari),
       rafGetir("Yeni Filmler",  "movie", "/api/v1/aggregate_new?type=movie&page=1",   katalogKartlari),
       rafGetir("Yeni Diziler",  "serie", "/api/v1/aggregate_new?type=serie&page=1",   katalogKartlari),

@@ -87,6 +87,11 @@ def _tarama_baslat(adresler: list[str]) -> None:
     _tarama = asyncio.create_task(_tara(adresler))
 
 
+# Downloaded movies ride the M3U plugin (lists/indirilenler.m3u) but are not channels:
+# clients show them in their own "Yerel" tab (Dean, 4 Ara).
+YEREL_GRUPLAR = {"İndirilenler"}
+
+
 async def collect_live_channels(check_health: bool = True) -> list[dict[str, str | None]]:
     """M3U tabanlı eklentilerin tüm gruplarındaki kanalları düz listeye açar.
 
@@ -100,6 +105,8 @@ async def collect_live_channels(check_health: bool = True) -> list[dict[str, str
         if plugin.main_url != "m3u://local":
             continue
         for category_url, category in plugin.main_page.items():
+            if category in YEREL_GRUPLAR:
+                continue
             for item in await plugin.get_main_page(1, category_url, category):
                 channels.append({"plugin": name, "title": item.title, "url": item.url, "poster": item.poster, "category": item.category})
 
